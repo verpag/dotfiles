@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dotfiles · a simple, colourful terminal for macOS</title>
+<meta name="description" content="zsh, Starship and iTerm2, with shortcuts that expand as you type and a built-in cheat sheet.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+/* COLORS design language: same tokens as AI-Orchestrator/tools/office/office.css */
+:root {
+  color-scheme: light;
+  font: 15px/1.5 'Inter', -apple-system, 'Segoe UI', system-ui, sans-serif;
+  --page: #f1ede4; --cream: #faf8f3; --card: #ffffff; --sand: #eeeade;
+  --ink: #1c1d1c; --muted: #6e6a60; --line: #e4ded0;
+  --green: #587a5f; --sage: #b0bdb0; --clay: #b8604a;
+  --busy: #7b63a8; --queued: #b8841c; --failed: #b5432f; --idle: #9a968a;
+  --radius-lg: 28px; --radius-md: 18px; --radius-sm: 10px; --track: .16em;
+  --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--page); }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+code, kbd { font-family: var(--mono); font-size: .86em; }
+.page { max-width: 1280px; margin: 0 auto; padding: clamp(12px, 3vw, 36px); display: grid; gap: 18px; }
+
+.label { font-size: .72rem; font-weight: 800; letter-spacing: var(--track); text-transform: uppercase; }
+.muted { color: var(--muted); }
+.dot { width: 9px; height: 9px; flex: 0 0 9px; display: inline-block; border-radius: 50%; background: var(--tone, var(--idle)); }
+[data-tone=green] { --tone: var(--green); } [data-tone=busy] { --tone: var(--busy); }
+[data-tone=queued] { --tone: var(--queued); } [data-tone=failed] { --tone: var(--failed); }
+[data-tone=clay] { --tone: var(--clay); }
+
+/* hero */
+.hero { position: relative; overflow: hidden; padding: clamp(18px, 3vw, 34px) clamp(18px, 3vw, 38px) clamp(110px, 14vw, 170px); background: var(--cream); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.hero > :not(.wave) { position: relative; z-index: 1; }
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; }
+.mark { position: relative; width: 38px; height: 38px; border-radius: 12px; background: var(--ink); }
+.mark::after { content: ''; position: absolute; inset: 11px; border-radius: 50%; background: var(--green); }
+.nav { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 26px; }
+.nav a { font-size: .74rem; font-weight: 800; letter-spacing: var(--track); text-transform: uppercase; text-decoration: none; }
+.nav a:hover { color: var(--green); }
+.pill { display: inline-flex; align-items: center; padding: 6px 14px; border-radius: 100px; background: var(--green); color: #fff; }
+
+.heading { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 28px; align-items: end; margin: clamp(26px, 4vw, 48px) 0 28px; }
+.eyebrow { margin-bottom: 10px; color: var(--muted); }
+h1 { max-width: 18ch; font-size: clamp(1.8rem, 3.6vw, 2.8rem); line-height: 1.02; letter-spacing: -.04em; font-weight: 800; }
+.lede { max-width: 46ch; margin-top: 14px; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.btn { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 8px 18px; border: 1.5px solid var(--ink); border-radius: 100px; background: transparent; color: var(--ink); cursor: pointer; font: inherit; font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; text-decoration: none; }
+.btn:hover { background: var(--sand); }
+.btn.primary { background: var(--ink); color: #fff; }
+.btn.primary:hover { background: #38403a; }
+
+/* the terminal card */
+.term { background: var(--ink); color: #e9e5da; border-radius: var(--radius-md); padding: 14px 18px 18px; font-family: var(--mono); font-size: .82rem; line-height: 1.7; overflow-x: auto; }
+.term-top { display: flex; gap: 7px; margin-bottom: 10px; }
+.term-top i { width: 10px; height: 10px; border-radius: 50%; background: #3a3c3a; }
+.term .p { color: var(--sage); } .term .g { color: #9fc3a6; } .term .c { color: #e39a85; }
+.term .y { color: #e2c27a; } .term .d { color: #8e8a80; } .term .v { color: #b9a6dd; }
+.term .line { white-space: pre; }
+.caret { display: inline-block; width: .55em; height: 1.05em; vertical-align: -2px; background: var(--sage); animation: blink 1.1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* counters */
+.counters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+.counter { display: flex; align-items: start; gap: 9px; padding: 11px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.counter .dot { margin-top: 6px; }
+.counter span { color: var(--muted); font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.counter strong { display: block; font-size: 1.5rem; line-height: 1.15; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* desk cards: one per piece of the setup */
+.desks { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 12px; }
+.desk { display: grid; align-content: start; gap: 3px; min-height: 142px; padding: 15px 17px 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-md); transition: transform .16s, box-shadow .16s; }
+.desk:hover { transform: translateY(-2px); box-shadow: 0 8px 22px #1c1d1c14; }
+.desk .state { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.desk h3 { font-size: 1.4rem; font-weight: 800; letter-spacing: -.03em; }
+.desk p { color: var(--muted); font-size: .88rem; }
+.desk p b { color: var(--ink); font-weight: 600; }
+
+.wave { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: clamp(90px, 13vw, 170px); }
+
+/* panels */
+.grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.stack { display: grid; gap: 18px; }
+.panel { background: var(--cream); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 20px 30px; border-bottom: 1px solid var(--line); }
+.panel-body { padding: 18px 30px 24px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tab { padding: 6px 13px; border: 1px solid var(--line); border-radius: 100px; background: var(--card); cursor: pointer; font: inherit; font-size: .8rem; color: var(--ink); }
+.tab[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+.rows { list-style: none; margin: 0; padding: 0 22px; }
+.row { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 8px; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.avatar { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--ink); color: #fff; font-family: var(--mono); font-size: .74rem; font-weight: 700; }
+.row strong { display: block; font-family: var(--mono); font-size: .9rem; font-weight: 600; overflow-wrap: anywhere; }
+.row small { color: var(--muted); font-size: .84rem; }
+.row .tag { color: var(--tone); text-align: right; }
+
+.steps { counter-reset: s; list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 30px 1fr; gap: 12px; }
+.steps li::before { content: counter(s); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--sand); font-weight: 800; font-size: .8rem; }
+.code { position: relative; margin: 0 0 16px; padding: 44px 18px 16px; background: var(--ink); color: #e9e5da; border-radius: var(--radius-md); font-family: var(--mono); font-size: .84rem; line-height: 1.7; overflow-x: auto; }
+.code .p { color: var(--sage); user-select: none; }
+.copy { position: absolute; top: 10px; right: 10px; padding: 5px 11px; border: 1px solid #ffffff40; border-radius: 100px; background: transparent; color: #fff; cursor: pointer; font: inherit; font-size: .64rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.copy:hover { background: #ffffff1a; }
+
+.engines { display: grid; gap: 10px; padding: 18px 20px 20px; }
+.engine { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 16px 14px 20px; background: var(--sand); border-radius: var(--radius-md); }
+.swatch { display: flex; gap: 4px; }
+.swatch i { width: 16px; height: 16px; border-radius: 50%; }
+.engine .btn { cursor: default; }
+.engine .btn.primary:hover { background: var(--ink); }
+
+.keys { display: grid; gap: 10px; }
+.key { display: flex; justify-content: space-between; gap: 12px; font-size: .9rem; }
+kbd { display: inline-block; padding: 1px 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; background: var(--card); white-space: nowrap; }
+
+table { width: 100%; border-collapse: collapse; }
+th { padding: 14px 30px; text-align: left; color: var(--muted); border-bottom: 1px solid var(--line); }
+td { padding: 13px 30px; border-bottom: 1px solid var(--line); font-size: .92rem; vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-family: var(--mono); font-size: .84rem; font-weight: 600; white-space: nowrap; }
+
+footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 6px 12px 18px; color: var(--muted); font-size: .84rem; }
+
+@media (max-width: 960px) {
+  .heading, .grid { grid-template-columns: 1fr; }
+  .counters { grid-template-columns: repeat(2, 1fr); }
+  th, td { padding-left: 18px; padding-right: 18px; }
+  .panel-head, .panel-body { padding-left: 20px; padding-right: 20px; }
+  .rows { padding: 0 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .caret { animation: none; } .desk { transition: none; } }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <section class="hero">
+    <div class="bar">
+      <a class="brand" href="#"><span class="mark" aria-hidden="true"></span><span class="label">dotfiles</span></a>
+      <nav class="nav" aria-label="Sections">
+        <a href="#install">Install</a>
+        <a href="#shortcuts">Shortcuts</a>
+        <a href="#themes">Themes</a>
+        <a href="#files">Files</a>
+        <span class="pill label">macOS</span>
+      </nav>
+    </div>
+
+    <div class="heading">
+      <div>
+        <p class="eyebrow label">Terminal setup</p>
+        <h1>A simple, colourful terminal for macOS</h1>
+        <p class="lede">zsh, Starship and iTerm2, with about 70 shortcuts that expand as you type and a built-in cheat sheet. Safe to install, easy to take back out.</p>
+        <div class="actions">
+          <a class="btn primary" href="#install">+ Install</a>
+          <a class="btn" href="#shortcuts">Cheat sheet</a>
+          <a class="btn" href="https://github.com/verpag/dotfiles">GitHub</a>
+        </div>
+      </div>
+      <div>
+        <div class="counters">
+          <div class="counter"><i class="dot" data-tone="green"></i><div><span>Shortcuts</span><strong>73</strong></div></div>
+          <div class="counter"><i class="dot" data-tone="busy"></i><div><span>Themes</span><strong>3</strong></div></div>
+          <div class="counter"><i class="dot" data-tone="queued"></i><div><span>Programs</span><strong>12</strong></div></div>
+          <div class="counter"><i class="dot" data-tone="clay"></i><div><span>Tests</span><strong>2</strong></div></div>
+        </div>
+        <div class="term" aria-label="Example terminal session">
+          <div class="term-top" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="line"><span class="p">…/dotfiles</span> on <span class="v"> main</span> <span class="c">( !1 ?2 )</span></div>
+          <div class="line"><span class="g">❯</span> gs<span class="d">␣  →  git status -sb</span></div>
+          <div class="line"><span class="y">## main...origin/main</span></div>
+          <div class="line"><span class="c"> M</span> zsh/conf.d/20-shortcuts.zsh</div>
+          <div class="line"><span class="g">❯</span> cheat git</div>
+          <div class="line"><span class="d">gs     git status -sb        branch and changed files</span></div>
+          <div class="line"><span class="g">❯</span> <span class="caret"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="desks">
+      <article class="desk"><div class="state"><i class="dot" data-tone="green"></i><span class="label">Shell</span></div><h3>zsh</h3><p>History, completion, options</p><p><b>conf.d, one file per job</b></p></article>
+      <article class="desk"><div class="state"><i class="dot" data-tone="busy"></i><span class="label">Prompt</span></div><h3>Starship</h3><p>Folder, branch, git state</p><p><b>Red when a command fails</b></p></article>
+      <article class="desk"><div class="state"><i class="dot" data-tone="queued"></i><span class="label">Terminal</span></div><h3>iTerm2</h3><p>Three profiles, a status bar</p><p><b>JetBrains Mono Nerd Font</b></p></article>
+      <article class="desk"><div class="state"><i class="dot" data-tone="green"></i><span class="label">Shortcuts</span></div><h3>cheat</h3><p>Expand on Space or Enter</p><p><b>Teaches you the short form</b></p></article>
+      <article class="desk"><div class="state"><i class="dot" data-tone="failed"></i><span class="label">Search</span></div><h3>fzf</h3><p>History, files, folders</p><p><b>Ctrl-R · Ctrl-T · Alt-C</b></p></article>
+    </div>
+
+    <svg class="wave" viewBox="0 0 1440 170" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 95 C 300 20, 620 25, 900 80 L 900 170 L 0 170 Z" fill="#b0bdb0"/>
+      <path d="M430 170 C 760 95, 1100 45, 1440 0 L 1440 170 Z" fill="#b8604a"/>
+    </svg>
+  </section>
+
+  <div class="grid">
+    <section class="panel" id="shortcuts">
+      <div class="panel-head">
+        <h2 class="label">Shortcuts · cheat sheet</h2>
+        <div class="tabs" role="group" aria-label="Filter shortcuts">
+          <button class="tab" aria-pressed="true" data-g="all">All</button>
+          <button class="tab" aria-pressed="false" data-g="git">Git</button>
+          <button class="tab" aria-pressed="false" data-g="files">Files</button>
+          <button class="tab" aria-pressed="false" data-g="tools">Tools</button>
+        </div>
+      </div>
+      <ul class="rows" id="rows"></ul>
+    </section>
+
+    <div class="stack">
+      <section class="panel" id="install">
+        <div class="panel-head"><h2 class="label">Install</h2><span class="muted" style="font-size:.84rem">Needs Homebrew</span></div>
+        <div class="panel-body">
+          <pre class="code"><button class="copy" data-copy="git clone https://github.com/verpag/dotfiles.git ~/dotfiles&#10;cd ~/dotfiles&#10;./install.sh">Copy</button><span class="p">$ </span>git clone https://github.com/verpag/dotfiles.git ~/dotfiles
+<span class="p">$ </span>cd ~/dotfiles
+<span class="p">$ </span>./install.sh</pre>
+          <ol class="steps">
+            <li><span>Installs the programs in the <code>Brewfile</code>, with the icon font. Skip it with <code>--no-brew</code>.</span></li>
+            <li><span>Links <code>~/.zshrc</code> to the repo, so an edit applies to every new window.</span></li>
+            <li><span>Links the iTerm2 profiles and makes <b>Main</b> the default.</span></li>
+          </ol>
+          <p class="muted" style="margin-top:14px;font-size:.88rem">Nothing is deleted: replaced files go to <code>~/dotfiles-backup/</code>. Your old <code>.zshrc</code> keeps working from <code>~/.zshrc.local</code>. <code>./install.sh --uninstall</code> puts everything back.</p>
+        </div>
+      </section>
+
+      <section class="panel" id="themes">
+        <div class="panel-head"><h2 class="label">Themes</h2></div>
+        <div class="engines">
+          <div class="engine"><span class="swatch" aria-hidden="true"><i style="background:#1e1e2e"></i><i style="background:#cba6f7"></i><i style="background:#a6e3a1"></i><i style="background:#f38ba8"></i></span><span class="btn primary">Catppuccin Mocha</span></div>
+          <div class="engine"><span class="swatch" aria-hidden="true"><i style="background:#1a1b26"></i><i style="background:#7aa2f7"></i><i style="background:#9ece6a"></i><i style="background:#f7768e"></i></span><span class="btn primary">Tokyo Night</span></div>
+          <div class="engine"><span class="swatch" aria-hidden="true"><i style="background:#282a36"></i><i style="background:#bd93f9"></i><i style="background:#50fa7b"></i><i style="background:#ff79c6"></i></span><span class="btn primary">Dracula</span></div>
+        </div>
+      </section>
+
+      <section class="panel" id="keys">
+        <div class="panel-head"><h2 class="label">Keys</h2><span class="muted" style="font-size:.84rem"><code>cheat keys</code></span></div>
+        <div class="panel-body keys">
+          <div class="key"><span>History, from what you typed</span><span><kbd>↑</kbd> <kbd>↓</kbd></span></div>
+          <div class="key"><span>Fuzzy history · files · folders</span><span><kbd>⌃R</kbd> <kbd>⌃T</kbd> <kbd>⌥C</kbd></span></div>
+          <div class="key"><span>Accept the grey suggestion</span><span><kbd>End</kbd></span></div>
+          <div class="key"><span>Add or remove <code>sudo</code></span><span><kbd>⌃S</kbd></span></div>
+          <div class="key"><span>Edit the line in your editor</span><span><kbd>⌃X</kbd> <kbd>⌃E</kbd></span></div>
+          <div class="key"><span>Move and delete by word</span><span><kbd>⌥←</kbd> <kbd>⌥→</kbd> <kbd>⌥⌫</kbd></span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel" id="files">
+    <div class="panel-head"><h2 class="label">Files · what lives where</h2><span class="muted" style="font-size:.84rem">Personal settings go in <code>~/.zshrc.local</code>, never in the repo</span></div>
+    <table>
+      <thead><tr><th class="label">Path</th><th class="label">What it holds</th></tr></thead>
+      <tbody>
+        <tr><td>zsh/zshrc</td><td>Entry point, linked from <code>~/.zshrc</code></td></tr>
+        <tr><td>zsh/conf.d/00-options.zsh</td><td>History, options, tab-completion</td></tr>
+        <tr><td>zsh/conf.d/10-cheatsheet.zsh</td><td>The <code>cheat</code> command and the typing hints</td></tr>
+        <tr><td>zsh/conf.d/20-shortcuts.zsh</td><td>Every shortcut: one line defines the alias, the expansion and the cheat-sheet row</td></tr>
+        <tr><td>zsh/conf.d/30-keys.zsh</td><td>Keyboard shortcuts</td></tr>
+        <tr><td>zsh/conf.d/40-plugins.zsh</td><td>fzf, zoxide, autosuggestions, Starship, highlighting</td></tr>
+        <tr><td>starship/</td><td>The prompt, and a plain version for terminals without a Nerd Font</td></tr>
+        <tr><td>iterm2/</td><td>The iTerm2 profiles and the script that builds them</td></tr>
+        <tr><td>tests/</td><td>Two checks that run the config in a throwaway home folder</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer>
+    <span>MIT licence · themes by Catppuccin, Tokyo Night and Dracula · icons by Nerd Fonts</span>
+    <a href="https://github.com/verpag/dotfiles">github.com/verpag/dotfiles</a>
+  </footer>
+</main>
+
+<script>
+const SHORTCUTS = [
+  ['git', 'gs', 'git status -sb', 'branch and changed files'],
+  ['git', 'ga · gcm · gp', 'git add · git commit -m · git push', 'stage, commit, push'],
+  ['git', 'glog', 'git log --oneline --graph -15', 'the last commits as a graph'],
+  ['git', 'gsw · gco', 'git switch · git checkout', 'change branch'],
+  ['git', 'grt', 'cd to the repository root', 'jump to the top of the project'],
+  ['git', 'lg', 'lazygit', 'a full-screen dashboard for the repo'],
+  ['files', 'ls', 'listing with sizes, dates, git status', 'ls -la is still the normal ls'],
+  ['files', 'lt', 'folder tree', 'lt 3 goes three levels deep'],
+  ['files', 'lnew · lbig', 'newest · largest files first', ''],
+  ['files', '.. · ... · cd -', 'up one · up two · back again', ''],
+  ['files', 'mkcd name', 'create a folder and enter it', ''],
+  ['files', 'brief', 'folder listing plus git summary', 'where am I, at a glance'],
+  ['tools', 'venv · von · voff', 'Python virtual env', 'create · activate · deactivate'],
+  ['tools', 'srv', 'serve this folder on :8000', ''],
+  ['tools', 'myip · ports · port 8080', 'public IP · what is listening', ''],
+  ['tools', 'sys', 'btop', 'live CPU, memory and network'],
+];
+const TONE = { git: ['busy', 'Git'], files: ['green', 'Files'], tools: ['queued', 'Tools'] };
+const rows = document.getElementById('rows');
+function render(group) {
+  rows.innerHTML = '';
+  for (const [g, key, cmd, note] of SHORTCUTS) {
+    if (group !== 'all' && g !== group) continue;
+    const li = document.createElement('li');
+    li.className = 'row';
+    li.dataset.tone = TONE[g][0];
+    const av = document.createElement('span'); av.className = 'avatar'; av.textContent = key.split(/[ ·]/)[0].slice(0, 3);
+    const mid = document.createElement('div');
+    const s = document.createElement('strong'); s.textContent = key;
+    const sm = document.createElement('small'); sm.textContent = note ? `${cmd} · ${note}` : cmd;
+    mid.append(s, sm);
+    const tag = document.createElement('span'); tag.className = 'tag label'; tag.textContent = TONE[g][1];
+    li.append(av, mid, tag);
+    rows.append(li);
+  }
+}
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-pressed', t === b));
+  render(b.dataset.g);
+}));
+render('all');
+document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; }
+  catch { b.textContent = 'Select it'; }
+  setTimeout(() => (b.textContent = 'Copy'), 1600);
+}));
+</script>
+</body>
+</html>

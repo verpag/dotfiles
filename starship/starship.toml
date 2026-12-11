@@ -1,0 +1,70 @@
+# Starship prompt — https://starship.rs/config
+#
+# Colours are named after the terminal's own palette (red, cyan, …), so the
+# prompt follows whichever colour theme iTerm2 is using.
+#
+#   ~/dotfiles on  main ( !1 ?1 ⇡1 )   v18.18.0  took 3s
+#   ❯
+
+add_newline = true
+command_timeout = 500
+
+format = "$directory$git_branch$git_status$nodejs$python${custom.ruby_project}$cmd_duration$status$line_break$character"
+
+[character]
+success_symbol = "[❯](bold green)"
+error_symbol = "[❯](bold red)"
+vimcmd_symbol = "[❮](bold green)"
+
+[directory]
+style = "bold blue"
+truncation_length = 3             # at most the last three folders
+truncate_to_repo = true           # inside a repository, start from its root
+truncation_symbol = "…/"
+home_symbol = "~"
+read_only = " 🔒"
+
+[git_branch]
+symbol = "\uE0A0"                  #  a branch icon from the Nerd Font
+style = "bold purple"
+format = "on [$symbol$branch]($style) "
+
+# Every symbol starts with a space, which is what keeps them apart.
+[git_status]
+style = "bold yellow"
+format = '[\($all_status$ahead_behind \)]($style) '
+ahead = " ⇡${count}"              # commits not pushed yet
+behind = " ⇣${count}"             # commits not pulled yet
+diverged = " ⇕⇡${ahead_count}⇣${behind_count}"
+up_to_date = " ✓"                 # clean and in sync
+conflicted = " ≠${count}"
+stashed = " 📦${count}"            # stashes saved
+untracked = " ?${count}"          # files git has never seen
+modified = " !${count}"           # changed, not staged
+staged = " +${count}"             # staged for the next commit
+renamed = " »${count}"
+deleted = " ✘${count}"
+
+[nodejs]
+style = "bold green"
+
+[python]
+style = "bold yellow"
+
+# Starship's own ruby module shows the version in every folder as soon as a
+# Ruby version manager is in the PATH. This one shows it inside Ruby projects only.
+[custom.ruby_project]
+command = "ruby --version | cut -d' ' -f2"
+detect_files = ["Gemfile", ".ruby-version", "Rakefile"]
+symbol = "💎 "                     # an emoji, so it renders in any font
+style = "bold red"
+format = "via [$symbol]($style)[v$output]($style) "
+
+[cmd_duration]
+min_time = 2000                   # only mention commands slower than two seconds
+format = "[took $duration](bold yellow) "
+
+[status]
+disabled = false
+style = "bold red"
+symbol = "✘ "                     # the previous command failed

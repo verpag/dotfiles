@@ -1,0 +1,68 @@
+# Starship prompt for terminals that do not have a Nerd Font, such as the
+# built-in Terminal.app. It is starship.toml with the icons replaced by
+# plain characters, so nothing shows up as a broken symbol.
+#
+#   ~/dotfiles on main ( !1 ?1 ^1 )   took 3s
+#   ❯
+
+add_newline = true
+command_timeout = 500
+
+format = "$directory$git_branch$git_status$nodejs$python${custom.ruby_project}$cmd_duration$status$line_break$character"
+
+[character]
+success_symbol = "[❯](bold green)"
+error_symbol = "[❯](bold red)"
+
+[directory]
+style = "bold blue"
+truncation_length = 3
+truncate_to_repo = true
+truncation_symbol = "…/"
+home_symbol = "~"
+read_only = " [read-only]"
+
+[git_branch]
+symbol = ""
+style = "bold purple"
+format = "on [$branch]($style) "
+
+[git_status]
+style = "bold yellow"
+format = '[\($all_status$ahead_behind \)]($style) '
+ahead = " ^${count}"              # commits not pushed yet
+behind = " v${count}"             # commits not pulled yet
+diverged = " ^${ahead_count}v${behind_count}"
+up_to_date = " ok"                # clean and in sync
+conflicted = " =${count}"
+stashed = " $${count}"
+untracked = " ?${count}"
+modified = " !${count}"
+staged = " +${count}"
+renamed = " >${count}"
+deleted = " x${count}"
+
+[nodejs]
+symbol = "node "
+style = "bold green"
+
+[python]
+symbol = "python "
+style = "bold yellow"
+
+# The Ruby version inside Ruby projects only (see starship.toml)
+[custom.ruby_project]
+command = "ruby --version | cut -d' ' -f2"
+detect_files = ["Gemfile", ".ruby-version", "Rakefile"]
+symbol = "ruby "
+style = "bold red"
+format = "via [$symbol]($style)[v$output]($style) "
+
+[cmd_duration]
+min_time = 2000
+format = "[took $duration](bold yellow) "
+
+[status]
+disabled = false
+style = "bold red"
+symbol = "x "                     # the previous command failed

@@ -1,0 +1,154 @@
+# dotfiles
+
+A simple, colourful terminal setup for macOS: zsh + [Starship](https://starship.rs) + [iTerm2](https://iterm2.com), with about 70 shortcuts that expand as you type and a built-in cheat sheet.
+
+```
+…/dotfiles on  main ( !1 ?2 )              the prompt: folder, branch, what changed
+❯ cheat git                                every shortcut, with what it does
+```
+
+## What you get
+
+- **A prompt that tells you where you are.** The current folder, the git branch and the state of the repository: changed files, staged files, files git has never seen, commits not pushed yet. It also says how long a slow command took, and turns red when the last command failed.
+- **A status bar in iTerm2** with the git state, the current folder and the time.
+- **Shortcuts that teach themselves.** Type `gs`, press Space, and the line expands into `git status -sb`. Type the long form instead and you get a one-line reminder about the shortcut. `cheat` lists all of them.
+- **Informative listings.** A bare `ls` shows sizes, dates and git status. `lt` draws a folder tree. `brief` gives a folder listing plus a git summary.
+- **Comfortable typing.** Grey suggestions from your history, colours while you type, and fuzzy search for commands, files and folders.
+- **Three colour themes** in iTerm2: Catppuccin Mocha (the default), Tokyo Night and Dracula.
+
+## Requirements
+
+macOS with [Homebrew](https://brew.sh). The full look needs iTerm2; in any other terminal everything works with plain symbols.
+
+## Install
+
+```sh
+git clone https://github.com/verpag/dotfiles.git ~/dotfiles
+cd ~/dotfiles
+./install.sh
+```
+
+`install.sh` does three things, and it is safe to run it again at any time:
+
+1. Installs the programs listed in [Brewfile](Brewfile), including the font with the icons in it.
+2. Links `~/.zshrc` to `zsh/zshrc` in this folder, so an edit in the repo applies to every new terminal window.
+3. Links the iTerm2 profiles into iTerm2 and makes **Main** the profile for new windows.
+
+Nothing is deleted: every file it replaces is first copied to `~/dotfiles-backup/<date>/`. If you already have a `.zshrc`, its contents are kept in `~/.zshrc.local`, so whatever it set up keeps working.
+
+To leave out step 1, run `./install.sh --no-brew`.
+
+## First steps
+
+Open a new iTerm2 window, then:
+
+| Type | To see |
+| --- | --- |
+| `cheat` | every group of shortcuts |
+| `cheat git` | one group, or every shortcut matching a word |
+| `cheat keys` | the keyboard shortcuts, in the shell and in iTerm2 |
+| `brief` | a folder listing and a git summary for where you are |
+
+## Shortcuts
+
+`shortcut gs "git status -sb" "branch and changed files"` in [zsh/conf.d/20-shortcuts.zsh](zsh/conf.d/20-shortcuts.zsh) does three things at once: it defines the alias, it makes `gs` expand when you press Space or Enter, and it adds the row to `cheat`.
+
+Expansion only happens where a command can start: at the beginning of the line, after `;` `|` `&&` or `(`, or after `sudo`. As an argument or inside quotes, a shortcut is left alone. `cheat` only lists what is installed on your machine.
+
+A few to start with:
+
+| | | |
+| --- | --- | --- |
+| `gs` | `git status -sb` | branch and changed files |
+| `ga` · `gcm` · `gp` | `git add` · `git commit -m` · `git push` | stage, commit, push |
+| `glog` | `git log --oneline --graph --decorate -15` | the last commits as a graph |
+| `gsw` · `gco` | `git switch` · `git checkout` | change branch |
+| `grt` | `cd` to the repository root | jump to the top of the project |
+| `lg` | `lazygit` | a full-screen dashboard for the repository |
+| `ls` | detailed listing with git status | `ls -la` and every other form is still the normal `ls` |
+| `lt` | folder tree | `lt 3` goes three levels deep |
+| `lnew` · `lbig` | newest · largest files first | |
+| `..` · `...` · `cd -` | one folder up · two folders up · back again | |
+| `mkcd name` | create a folder and enter it | |
+| `venv` · `von` · `voff` | Python virtual environment: create · activate · deactivate | |
+| `srv` | serve the current folder on port 8000 | |
+| `myip` · `ports` · `port 8080` | public IP · programs listening on a port | |
+| `sys` | `btop` | live CPU, memory and network |
+
+### Keyboard shortcuts
+
+`cheat keys` is the complete list. The ones this setup adds:
+
+| Key | |
+| --- | --- |
+| `↑` `↓` | history, starting with what you already typed |
+| `Ctrl-R` · `Ctrl-T` · `Alt-C` | fuzzy-search history · files · folders |
+| `End` | accept the grey suggestion |
+| `Ctrl-X Ctrl-E` | edit the command line in your editor |
+| `Ctrl-S` | put `sudo` in front of the command, or take it away |
+| `Ctrl-Z` | suspend a running program; press it again at the prompt to bring it back |
+| `Alt-←` `Alt-→` `Alt-⌫` | move and delete by word |
+
+The left Option key acts as Alt in iTerm2; the right one still types symbols. In Terminal.app, switch on *Settings → Profiles → Keyboard → Use Option as Meta key* to get the `Alt` shortcuts.
+
+## Themes
+
+iTerm2 gets three profiles: **Main** (Catppuccin Mocha), **Tokyo Night** and **Dracula**. The prompt uses the terminal's own colours, so it follows the theme. To switch, open the **Profiles** menu and pick one. To make another one the default: *Settings → Profiles → Other Actions → Set as Default*.
+
+The font is JetBrains Mono Nerd Font at 15 pt. To change the size or anything else every theme shares, edit [iterm2/build-profiles.py](iterm2/build-profiles.py) and run it, or edit [iterm2/profiles/1-main.json](iterm2/profiles/1-main.json) directly; iTerm2 picks up the change immediately. The status bar is defined in the same place.
+
+## Make it yours
+
+- **Personal settings** go in `~/.zshrc.local`: version managers, extra `PATH` entries, your own shortcuts. It loads after everything except the program integrations, and it is never part of the repo.
+- **Your own shortcuts**, in the same file:
+
+  ```zsh
+  group "Work"
+  shortcut standup "code ~/notes" "open my notes"
+  ```
+
+- **Icons** are on in iTerm2 and off everywhere else. If your terminal uses a Nerd Font too, put `DOTFILES_ICONS=1` in `~/.zshrc.local`.
+- **Typing hints** can be switched off for a terminal window with `hints off`.
+- **The prompt** is [starship/starship.toml](starship/starship.toml); [plain.toml](starship/plain.toml) is the same prompt without icons, for terminals that have no Nerd Font.
+
+## Tests
+
+After changing the shortcuts or the key bindings, two checks run the configuration in a throwaway home folder, so your own files and history are not touched:
+
+```sh
+zsh -f tests/abbreviations.zsh                 # where a shortcut expands, and where it must not
+python3 tests/pty_test.py                       # starts zsh in a pseudo-terminal and types into it
+TERM_PROGRAM=iTerm.app python3 tests/pty_test.py   # the same, as iTerm2 would
+```
+
+## Files
+
+```
+zsh/zshrc                  entry point, linked from ~/.zshrc
+zsh/conf.d/00-options.zsh  history, options, tab-completion
+zsh/conf.d/10-cheatsheet.zsh  the `cheat` command and the typing hints
+zsh/conf.d/20-shortcuts.zsh   every shortcut
+zsh/conf.d/30-keys.zsh        keyboard shortcuts
+zsh/conf.d/40-plugins.zsh     fzf, zoxide, autosuggestions, Starship, highlighting
+starship/                  the prompt
+iterm2/                    the iTerm2 profiles, and the script that builds them
+tests/                     the two checks described under Tests
+Brewfile                   the programs to install
+install.sh
+```
+
+## Uninstall
+
+```sh
+~/dotfiles/install.sh --uninstall
+```
+
+It removes the links, puts back the previous `~/.zshrc` and restores the previous iTerm2 default profile. `~/.zshrc.local` is yours and is left alone.
+
+## Thanks
+
+The colour schemes come from their own projects, all under the MIT licence: [Catppuccin](https://github.com/catppuccin/catppuccin), [Tokyo Night](https://github.com/folke/tokyonight.nvim) and [Dracula](https://github.com/dracula/dracula-theme). The icons are from [Nerd Fonts](https://www.nerdfonts.com).
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

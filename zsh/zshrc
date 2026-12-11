@@ -1,0 +1,32 @@
+# ~/.zshrc
+#
+# Entry point. The real configuration is in zsh/conf.d/*.zsh inside the
+# dotfiles repo (install.sh links this file there, so edits in the repo
+# apply directly).
+#
+#   cheat          show every shortcut, grouped
+#   cheat git      show one group, or search by any word
+#   cheat keys     keyboard shortcuts (shell and iTerm2)
+#
+# Anything personal or specific to one machine — version managers, work
+# paths, your own extra shortcuts — goes in ~/.zshrc.local, which is not
+# part of the repo.
+
+# Real location of this file, even through a symlink.
+DOTFILES="${${(%):-%x}:A:h:h}"
+
+# 00–30: options, cheat sheet, shortcuts, keys.
+for _conf in "$DOTFILES"/zsh/conf.d/[0-3][0-9]-*.zsh(N); do
+  source "$_conf"
+done
+
+# Your own file loads here: `shortcut`, `group` and `list` already exist,
+# and DOTFILES_ICONS can still be changed (see 00-options.zsh).
+[[ -r "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
+
+# 40+: integrations with other programs. Always last, because syntax
+# highlighting has to wrap every widget that exists.
+for _conf in "$DOTFILES"/zsh/conf.d/[4-9][0-9]-*.zsh(N); do
+  source "$_conf"
+done
+unset _conf

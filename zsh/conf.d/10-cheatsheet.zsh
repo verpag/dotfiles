@@ -18,7 +18,6 @@
 # To add your own, use the same words in ~/.zshrc.local.
 
 typeset -gA SHORTCUT       # name -> command
-typeset -gA CHEAT_GROUP    # name -> cheat-sheet group
 typeset -gA CHEAT_ROWS     # group -> rows, one per line: name ␟ program-or-command ␟ description
 typeset -ga CHEAT_ORDER    # groups, in display order
 typeset -g CHEAT_SEP=$'\x1f'
@@ -41,7 +40,6 @@ shortcut() {
   local name="$1" cmd="$2" description="${3:-$2}"
   alias -- "${name}=${cmd}"
   SHORTCUT[$name]="$cmd"
-  CHEAT_GROUP[$name]="$_group"
   list "$name" "$cmd" "$description"
 }
 

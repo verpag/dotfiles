@@ -27,7 +27,9 @@ function {
   fi
 
   # Starship — the prompt: folder, git state, how long a command took, …
-  if (( $+commands[starship] )); then
+  # Not under TERM=dumb, which is how tools and editors start shells: Starship
+  # refuses to draw a prompt there and prints an error instead.
+  if [[ "$TERM" != dumb ]] && (( $+commands[starship] )); then
     # plain.toml is the same prompt without the icon characters.
     if (( DOTFILES_ICONS )); then export STARSHIP_CONFIG="$DOTFILES/starship/starship.toml"
     else export STARSHIP_CONFIG="$DOTFILES/starship/plain.toml"; fi

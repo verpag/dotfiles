@@ -33,7 +33,7 @@ format = '[\($all_status$ahead_behind \)]($style) '
 ahead = " ^${count}"              # commits not pushed yet
 behind = " v${count}"             # commits not pulled yet
 diverged = " ^${ahead_count}v${behind_count}"
-up_to_date = " ok"                # clean and in sync
+up_to_date = ""                  # see starship.toml: "ok" next to changed files would mislead
 conflicted = " =${count}"
 stashed = " $${count}"
 untracked = " ?${count}"

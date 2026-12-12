@@ -50,6 +50,26 @@ link() {
   ln -s "$target" "$place"
 }
 
+# A file with a syntax error must never replace a working .zshrc.
+check_config() {
+  local file
+  for file in "$DOTFILES/zsh/zshrc" "$DOTFILES"/zsh/conf.d/*.zsh; do
+    zsh -n "$file" 2>/dev/null || die "Syntax error in ${file#"$DOTFILES"/} — nothing was changed."
+  done
+}
+
+# iTerm2 rewrites a profile file when the profile is changed in its Settings
+# window, and can leave it with only a handful of keys. Say so before linking.
+check_profiles() {
+  local file
+  for file in "$DOTFILES"/iterm2/profiles/*.json; do
+    if ! grep -q '"Ansi 0 Color"' "$file"; then
+      warn "${file#"$DOTFILES"/} has no colours in it — iTerm2 probably rewrote it."
+      warn "Build all three profiles again with:  python3 iterm2/build-profiles.py"
+    fi
+  done
+}
+
 install_programs() {
   say "Installing the programs these dotfiles use"
   if command -v brew >/dev/null; then
@@ -78,6 +98,7 @@ install_iterm() {
     return
   fi
   say "Linking the iTerm2 profiles"
+  check_profiles
   local profile
   for profile in "$DOTFILES"/iterm2/profiles/*.json; do
     link "$profile" "$ITERM_PROFILES/$(basename "$profile")"
@@ -88,8 +109,12 @@ install_iterm() {
   if [[ ! -f "$STATE_DIR/iterm2-default-before" ]]; then
     defaults read "$ITERM_DOMAIN" "Default Bookmark Guid" > "$STATE_DIR/iterm2-default-before" 2>/dev/null || true
   fi
-  defaults write "$ITERM_DOMAIN" "Default Bookmark Guid" -string "$MAIN_GUID"
-  info "new windows now use the \"Main\" profile (others: Tokyo Night, Dracula)"
+  if defaults write "$ITERM_DOMAIN" "Default Bookmark Guid" -string "$MAIN_GUID"; then
+    info 'new windows now use the "Main" profile (others: Tokyo Night, Dracula)'
+  else
+    warn "Could not make \"Main\" the profile for new windows. In iTerm2:"
+    warn "Settings → Profiles → Main → Other Actions → Set as Default."
+  fi
   if iterm_running; then
     warn "iTerm2 is running, and it only reads its profiles when it starts."
     warn "Quit and reopen it before opening new windows: until then they use"
@@ -106,21 +131,27 @@ uninstall() {
       info "removed         $place"
     fi
   done
-  # The backup folders are named by date, so the newest comes first.
-  ls -d "$BACKUP_ROOT"/*/ 2>/dev/null | sort -r | while read -r dir; do
-    if [[ -f "$dir/.zshrc" ]]; then
-      cp -p "$dir/.zshrc" "$HOME/.zshrc"
-      info "restored        ~/.zshrc from $dir"
-      break
-    fi
-  done
+  # Put the previous .zshrc back from the newest backup that has one (the
+  # backup folders are named by date, so the newest sorts first) — but never
+  # over a .zshrc that is there now and is not ours.
+  if [[ ! -e "$HOME/.zshrc" ]]; then
+    ls -d "$BACKUP_ROOT"/*/ 2>/dev/null | sort -r |
+      while read -r dir; do
+        if [[ -f "$dir/.zshrc" ]]; then
+          cp -p "$dir/.zshrc" "$HOME/.zshrc"
+          info "restored        ~/.zshrc from $dir"
+          break
+        fi
+      done || true
+  fi
   if [[ -f "$STATE_DIR/iterm2-default-before" ]]; then
     if iterm_running; then
       warn "Quit iTerm2 and run ./install.sh --uninstall again to restore its default profile."
-    else
-      defaults write "$ITERM_DOMAIN" "Default Bookmark Guid" -string "$(cat "$STATE_DIR/iterm2-default-before")"
+    elif defaults write "$ITERM_DOMAIN" "Default Bookmark Guid" -string "$(cat "$STATE_DIR/iterm2-default-before")"; then
       rm "$STATE_DIR/iterm2-default-before"
       info "restored        the previous iTerm2 default profile"
+    else
+      warn "Could not restore the previous iTerm2 default profile; set it in Settings → Profiles."
     fi
   fi
   info "~/.zshrc.local is yours and was left alone"
@@ -145,10 +176,13 @@ fi
 
 BACKUP_DIR="$BACKUP_ROOT/$(date +%Y%m%d-%H%M%S)"   # created only if something needs a copy
 
+check_config
 [[ "$INSTALL_BREW" == 1 ]] && install_programs
 install_shell
 install_iterm
 
 say "Done"
-info 'Open a new iTerm2 window and type cheat to see every shortcut.'
-[[ -d "$BACKUP_DIR" ]] && info "Backups of anything that was replaced: $BACKUP_DIR"
+info 'Open a new terminal window and type cheat to see every shortcut.'
+if [[ -d "$BACKUP_DIR" ]]; then
+  info "Backups of anything that was replaced: $BACKUP_DIR"
+fi

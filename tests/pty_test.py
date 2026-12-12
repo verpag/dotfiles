@@ -65,14 +65,14 @@ def setup():
 
 
 class Shell:
-    def __init__(self, cwd):
+    def __init__(self, cwd, term="xterm-256color"):
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
             env = dict(
                 os.environ,
                 HOME=f"{BASE}/home",
                 ZDOTDIR=BASE,
-                TERM="xterm-256color",
+                TERM=term,
                 COLORTERM="truecolor",
                 LANG="en_US.UTF-8",
             )
@@ -271,6 +271,8 @@ def main():
     check("`ll` includes hidden files", ".hidden" in v and ".git" in v, tail(v, 700))
     v = sh.run("lt")
     check("`lt` draws a tree", "├──" in v or "└──" in v, tail(v, 700))
+    v = sh.run("ls < /dev/null")
+    check("a listing does not disappear when the input is not a terminal", "README.md" in v and "notes.txt" in v, tail(v, 700))
     v = sh.run("brief")
     check("`brief` shows git summary and listing", "first commit" in v and "main" in v and "README.md" in v, tail(v, 700))
     v = sh.run("cheat git")
@@ -279,6 +281,30 @@ def main():
     check("`cheat keys` lists keyboard shortcuts", "Shell keys" in v and "iTerm2 keys" in v and "⌃R" in v, tail(v, 900))
     v = sh.run("cheat xyzzy")
     check("unknown search word gives a friendly message", "Nothing matches" in v and "xyzzy" in v, tail(v, 500))
+
+    # ── going up, and auto-cd ───────────────────────────────────────────────
+    def where():                       # the folder the shell is in now
+        return sh.run('print -r -- "HERE:$PWD"')
+
+    real = os.path.realpath(BASE)      # the shell starts in the folder under its physical name (/private/var/…)
+    v = where()
+    check("the test knows where it is", f"HERE:{real}/repo" in v, tail(v, 400))
+    v = sh.run("..")
+    v = where()
+    check("`..` goes up one folder", f"HERE:{real}" in v, tail(v, 400))
+    sh.run(f"cd {repo}/src")
+    v = sh.run("...")
+    v = where()
+    check("`...` goes up two folders", f"HERE:{BASE}" in v, tail(v, 400))
+    sh.run(f"cd {repo}/src")
+    v = sh.run("....")
+    v = where()
+    check("`....` goes up three folders", f"HERE:{os.path.dirname(BASE)}" in v, tail(v, 400))
+    sh.run(f"cd {repo}")
+    v = sh.run("src")                  # a folder name as the command
+    v = where()
+    check("a folder name typed as a command enters it", f"HERE:{repo}/src" in v, tail(v, 600))
+    sh.run(f"cd {repo}")
 
     # ── fzf ────────────────────────────────────────────────────────────────
     sh.send("\x12", 0.3)
@@ -291,7 +317,8 @@ def main():
     v = sh.run("z --help")
     check("zoxide `z` is available", "Usage" in v or "zoxide" in v, tail(v, 500))
     v = sh.run("dot")
-    check("`dot` goes to the dotfiles folder", any(x.rstrip().endswith("dotfiles") for x in v.splitlines()[-3:]), tail(v, 500))
+    check("`dot` goes to the dotfiles folder",
+          re.search(r"^\S*dotfiles( on \S+)?( \( [^)]* \))?\s*$", v, re.M) is not None, tail(v, 500))   # clean or not
     if RUBY:
         v = sh.run(f"cd {BASE}/gemapp")
         lines = [x for x in v.splitlines() if x.strip()]
@@ -301,6 +328,13 @@ def main():
         lines = [x for x in v.splitlines() if x.strip()]
         info = lines[-2] if len(lines) >= 2 else ""
         check("…and not in a project that is not Ruby", " via " not in info, repr(info))
+
+    # ── under TERM=dumb, which is how tools and editors start shells ───────
+    dumb = Shell(repo, term="dumb")
+    v = dumb.send("echo dumb-terminal-test\r", 1.5)
+    check("the prompt stays out of the way under TERM=dumb, without an error",
+          "dumb-terminal-test" in v and not re.search(r"ERROR|starship::print", v), tail(v, 600))
+    dumb.close()
 
     sh.close()
     print(f"\n{sum(results)}/{len(results)} checks passed ({'icons' if ICONS else 'plain'} mode)")

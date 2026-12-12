@@ -14,16 +14,24 @@ group "Get started"
 list "cheat" "" "this cheat sheet (cheat git / cheat keys / cheat <word>)"
 list "brief" "" "folder listing plus a git summary for where you are"
 list "hints off" "" "silence the 💡 typing hints (hints on to undo)"
-list "..  …  cd -" "" "up one folder / up two / back to the previous folder"
+list ".. · ... · ...." "" "up one · two · three folders"
+list "<folder>" "" "a folder name on its own enters the folder"
+list "cd -" "" "back to the folder you were in before"
 shortcut reload "source ~/.zshrc" "reload the shell config after editing it"
 
-alias -- "...=../.." "....=../../.."
+# Going up. zsh's auto-cd (a folder name typed as the command) only takes a
+# line typed at the prompt, so these are functions and work everywhere.
+..()   { cd ..; }
+...()  { cd ../..; }
+....() { cd ../../..; }
 
 brief() {
+  local branch
   if git rev-parse --is-inside-work-tree &>/dev/null; then
-    print -P "%F{bold}Git%f %F{246}branch%f $(git rev-parse --abbrev-ref HEAD 2>/dev/null)"
+    branch=$(command git rev-parse --abbrev-ref HEAD 2>/dev/null)
+    print -r -- "${_C_BOLD}Git${_C_RESET} ${_C_GRAY}branch${_C_RESET} $branch"
     command git status -sb
-    command git --no-pager log --oneline -5
+    command git --no-pager log --oneline -5 2>/dev/null   # nothing to show before the first commit
   fi
   ls
 }
@@ -32,10 +40,23 @@ brief() {
 group "Files & folders"
 EZA_OPTS="--group-directories-first"   # the look of every listing below (see 00-options.zsh for icons)
 
-# eza draws icons only where the font has them (DOTFILES_ICONS, 00-options.zsh).
-# Its own `--icons=auto` cannot tell which font iTerm2 uses, so the choice is explicit.
+# Every listing goes through here.
+#  - eza draws icons only where the font has them (DOTFILES_ICONS, 00-options.zsh);
+#    its own `--icons=auto` cannot tell which font iTerm2 uses, so the choice is explicit.
+#  - eza takes the file names from its input whenever that is not a terminal (in a
+#    `while read` loop, in a script) and then lists nothing. A listing that names
+#    no file or folder therefore gets "." — only with --stdin is the input the point.
 eza() {
-  if (( DOTFILES_ICONS )); then command eza --icons=always "$@"; else command eza "$@"; fi
+  local -a args=("$@")
+  local arg
+  (( DOTFILES_ICONS )) && args=(--icons=always "${args[@]}")
+  for arg in "$@"; do
+    if [[ $arg != -* || $arg == --stdin ]]; then
+      command eza "${args[@]}"
+      return
+    fi
+  done
+  command eza "${args[@]}" .
 }
 
 shortcut l     "eza $EZA_OPTS" "list files, compact"
@@ -45,8 +66,9 @@ shortcut ldirs "eza -D $EZA_OPTS" "only the folders"
 shortcut lnew  "eza -la --sort=modified --reverse --time-style=relative $EZA_OPTS" "newest files first"
 shortcut lbig  "eza -la --sort=size --reverse $EZA_OPTS" "largest files first"
 
-# A bare `ls` is a detailed listing with icons and git status.
-# `ls` with any argument is the ordinary ls, so every flag you know still works.
+# A bare `ls` is a detailed listing with git status (and icons where the
+# font has them). `ls` with any argument is the ordinary ls, so every flag
+# you know still works.
 ls() {
   if (( $# )); then
     command ls "$@"
@@ -56,34 +78,40 @@ ls() {
     command ls
   fi
 }
-lt() { eza --tree --level="${1:-2}" --git-ignore ${=EZA_OPTS} "${@:2}"; }
+lt() {   # lt [number of levels] [folder]
+  local level=2
+  [[ $1 == [0-9]* ]] && { level="$1"; shift; }
+  eza --tree --level="$level" --git-ignore ${=EZA_OPTS} "$@"
+}
 list "ls" "eza" "detailed listing with git status; with arguments it is the normal ls"
-list "lt [depth]" "eza" "folder tree, two levels by default"
+list "lt [levels]" "eza" "folder tree, two levels by default"
 
 duh()  { setopt local_options null_glob; du -sh -- * .[!.]* 2>/dev/null | sort -h; }
 big()  { du -ah -- "${1:-.}" 2>/dev/null | sort -rh | head -20; }
-mkcd() { mkdir -p -- "$1" && cd -- "$1"; }
+mkcd() { (( $# )) || { echo "usage: mkcd <folder>"; return 1 }; mkdir -p -- "$1" && cd -- "$1"; }
 list "duh" "" "size of each item here, smallest first"
 list "big [folder]" "" "the 20 biggest files in a folder tree"
 list "mkcd name" "" "create a folder and enter it"
 
-# Extract any archive: tar, zip, 7z, rar, tgz, … (macOS tar reads them all).
+# Extract any archive. macOS's own tar opens tar, tgz, zip, 7z and rar; a
+# plain .gz / .bz2 / .xz holds one compressed file and is decompressed in place.
 extract() {
   (( $# )) || { echo "usage: extract <archive>…"; return 1 }
   local f
   for f in "$@"; do
     case "$f" in
+      *.tar|*.tar.*|*.tgz|*.tbz2|*.txz) tar -xf "$f" ;;
       *.gz)  gunzip  -- "$f" ;;
       *.bz2) bunzip2 -- "$f" ;;
       *.xz)  unxz    -- "$f" ;;
-      *)     tar -xf -- "$f" ;;
+      *)     tar -xf "$f" ;;
     esac
   done
 }
-list "extract file" "" "unzip / untar / unrar any archive"
+list "extract file…" "" "unzip / untar / unrar any archive"
 
-# Move to the Trash instead of deleting. macOS 15+ ships `trash`;
-# this fallback covers older systems.
+# Move files to the Trash instead of deleting them. Recent macOS versions
+# ship a `trash` command; this fallback covers the ones that do not.
 if ! command -v trash >/dev/null; then
   trash() {
     local f
@@ -94,7 +122,7 @@ if ! command -v trash >/dev/null; then
 fi
 list "trash files…" "trash" "move files to the Trash instead of deleting them"
 
-bak()   { cp -p -- "$1" "$1.bak-$(date +%Y%m%d-%H%M)"; }
+bak()   { (( $# )) || { echo "usage: bak <file>"; return 1 }; cp -p -- "$1" "$1.bak-$(date +%Y%m%d-%H%M)"; }
 clip()  {
   if [[ ! -t 0 ]]; then pbcopy
   elif (( $# )); then pbcopy < "$1"
@@ -119,7 +147,7 @@ list "rg text" "rg" "search inside files (rg -i = ignore case, rg -t js = one la
 hgrep() { builtin fc -l -n 1 | grep -i -- "$*"; }
 shortcut psg "pgrep -fl" "find a running program by name"
 ports() { lsof -nP -iTCP -sTCP:LISTEN; }
-port()  { lsof -nP -iTCP:"$1"; }
+port()  { (( $# )) || { echo "usage: port <number>"; return 1 }; lsof -nP -iTCP:"$1"; }
 list "hgrep word" "" "search everything you have ever typed"
 list "ports" "lsof" "programs listening on a network port"
 list "port 8080" "lsof" "what is using that port"
@@ -135,7 +163,9 @@ shortcut gds      "git diff --staged" "staged changes"
 shortcut ga       "git add" "stage a file (ga . stages everything)"
 shortcut gaa      "git add --all" "stage all changes, including new and deleted files"
 shortcut gap      "git add -p" "stage changes hunk by hunk"
-shortcut gunstage "git restore --staged" "unstage a file"
+# `git reset` rather than `git restore --staged`: the latter refuses to work
+# until the repository has its first commit.
+shortcut gunstage "git reset -q --" "unstage a file (gunstage . unstages everything)"
 shortcut grs      "git restore" "throw away the changes to a file"
 shortcut gcm      "git commit -m" "commit with a message"
 shortcut gcam     "git commit -a -m" "commit every tracked change with a message"
@@ -168,19 +198,51 @@ shortcut gr       "git remote" "list remotes"
 shortcut grv      "git remote -v" "remotes with their addresses"
 shortcut gra      "git remote add" "add a remote"
 shortcut gcl      "git clone" "download a repository"
+shortcut gho      "gh repo view --web" "open this repository on GitHub"
 shortcut grt      'cd "$(git rev-parse --show-toplevel || echo .)"' "jump to the root of the repository"
 list "lg" "lazygit" "a full-screen dashboard for the repository (q quits)"
-
-shortcut gho "gh repo view --web" "open this repository on GitHub"
 
 # ── Projects ──────────────────────────────────────────────────────────────
 group "Projects"
 shortcut py "python3" "Python 3"
 shortcut pj "jq ." "pretty-print JSON"
-venv() { local d="${1:-.venv}"; python3 -m venv "$d" && source "$d/bin/activate" && echo "activated $d"; }
-von()  { source "${1:-.venv}/bin/activate"; }
-voff() { deactivate; }
-srv()  { python3 -m http.server "${1:-8000}"; }
+venv() {   # venv [folder]
+  local d="${1:-.venv}"
+  python3 -m venv "$d" && source "$d/bin/activate" && echo "activated $d"
+}
+von()  {   # von [folder]
+  local d="${1:-.venv}"
+  if [[ -f "$d/bin/activate" ]]; then
+    source "$d/bin/activate"
+  else
+    echo "no virtual environment in $d — create one with: venv $d" >&2
+    return 1
+  fi
+}
+voff() {
+  if (( $+functions[deactivate] )); then deactivate; else echo "no virtual environment is active."; fi
+}
+srv() {   # srv [port]
+  # Not plain `python3 -m http.server`: before it starts, that looks up the name
+  # of this computer, and on macOS the lookup can take half a minute.
+  python3 - "${1:-8000}" <<'PY'
+import functools, http.server, os, socketserver, sys
+
+class Server(http.server.ThreadingHTTPServer):
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)   # HTTPServer's own would do the lookup
+        self.server_name, self.server_port = "localhost", self.server_address[1]
+
+handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=os.getcwd())
+with Server(("", int(sys.argv[1])), handler) as httpd:
+    print(f"Serving {os.getcwd()} at http://localhost:{httpd.server_address[1]}/  (Ctrl-C stops it)",
+          file=sys.stderr)
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+PY
+}
 list "venv [name]" "python3" "create a Python virtual environment and activate it"
 list "von / voff" "" "activate / deactivate it"
 list "srv [port]" "python3" "serve this folder over HTTP (default port 8000)"

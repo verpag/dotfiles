@@ -3,7 +3,7 @@
 A simple, colourful terminal setup for macOS: zsh + [Starship](https://starship.rs) + [iTerm2](https://iterm2.com), with about 70 shortcuts that expand as you type and a built-in cheat sheet.
 
 ```
-…/dotfiles on  main ( !1 ?2 )              the prompt: folder, branch, what changed
+…/dotfiles on main ( !1 ?2 )                the prompt: folder, branch, what changed
 ❯ cheat git                                every shortcut, with what it does
 ```
 
@@ -34,7 +34,7 @@ cd ~/dotfiles
 2. Links `~/.zshrc` to `zsh/zshrc` in this folder, so an edit in the repo applies to every new terminal window.
 3. Links the iTerm2 profiles into iTerm2 and makes **Main** the profile for new windows.
 
-Nothing is deleted: every file it replaces is first copied to `~/dotfiles-backup/<date>/`. If you already have a `.zshrc`, its contents are kept in `~/.zshrc.local`, so whatever it set up keeps working.
+It refuses to start if a configuration file has a syntax error, and it deletes nothing: every file it replaces is first copied to `~/dotfiles-backup/<date>/`. If you already have a `.zshrc`, its contents are kept in `~/.zshrc.local`, so whatever it set up keeps working.
 
 To leave out step 1, run `./install.sh --no-brew`.
 
@@ -68,7 +68,9 @@ A few to start with:
 | `ls` | detailed listing with git status | `ls -la` and every other form is still the normal `ls` |
 | `lt` | folder tree | `lt 3` goes three levels deep |
 | `lnew` · `lbig` | newest · largest files first | |
-| `..` · `...` · `cd -` | one folder up · two folders up · back again | |
+| `..` · `...` · `....` | one · two · three folders up | |
+| a folder name | enters the folder | |
+| `cd -` | back to the folder you were in before | |
 | `mkcd name` | create a folder and enter it | |
 | `venv` · `von` · `voff` | Python virtual environment: create · activate · deactivate | |
 | `srv` | serve the current folder on port 8000 | |
@@ -97,6 +99,8 @@ iTerm2 gets three profiles: **Main** (Catppuccin Mocha), **Tokyo Night** and **D
 
 The font is JetBrains Mono Nerd Font at 15 pt. To change the size or anything else every theme shares, edit [iterm2/build-profiles.py](iterm2/build-profiles.py) and run it, or edit [iterm2/profiles/1-main.json](iterm2/profiles/1-main.json) directly; iTerm2 picks up the change immediately. The status bar is defined in the same place.
 
+**If a new window looks plain** — small font, no icons, no status bar — it is not using **Main**. iTerm2 reads its profiles only when it starts, so quit and reopen it first. If **Main** itself has lost its settings (iTerm2 rewrites these files when a profile is changed in its Settings window), `python3 iterm2/build-profiles.py` builds all three again.
+
 ## Make it yours
 
 - **Personal settings** go in `~/.zshrc.local`: version managers, extra `PATH` entries, your own shortcuts. It loads after everything except the program integrations, and it is never part of the repo.
@@ -113,27 +117,29 @@ The font is JetBrains Mono Nerd Font at 15 pt. To change the size or anything el
 
 ## Tests
 
-After changing the shortcuts or the key bindings, two checks run the configuration in a throwaway home folder, so your own files and history are not touched:
+After changing anything, five checks make sure it all still works. They run in throwaway folders, so your own files, history and settings are not touched:
 
 ```sh
-zsh -f tests/abbreviations.zsh                 # where a shortcut expands, and where it must not
-python3 tests/pty_test.py                       # starts zsh in a pseudo-terminal and types into it
+zsh -f tests/abbreviations.zsh                     # where a shortcut expands, and where it must not
+python3 tests/pty_test.py                          # starts zsh in a pseudo-terminal and types into it
 TERM_PROGRAM=iTerm.app python3 tests/pty_test.py   # the same, as iTerm2 would
+zsh -ic 'source tests/functions.zsh'               # runs every helper function and git shortcut for real
+bash tests/install_test.sh                         # installs and uninstalls into a scratch home folder
 ```
 
 ## Files
 
 ```
-zsh/zshrc                  entry point, linked from ~/.zshrc
-zsh/conf.d/00-options.zsh  history, options, tab-completion
+zsh/zshrc                     entry point, linked from ~/.zshrc
+zsh/conf.d/00-options.zsh     history, options, tab-completion
 zsh/conf.d/10-cheatsheet.zsh  the `cheat` command and the typing hints
 zsh/conf.d/20-shortcuts.zsh   every shortcut
 zsh/conf.d/30-keys.zsh        keyboard shortcuts
 zsh/conf.d/40-plugins.zsh     fzf, zoxide, autosuggestions, Starship, highlighting
-starship/                  the prompt
-iterm2/                    the iTerm2 profiles, and the script that builds them
-tests/                     the two checks described under Tests
-Brewfile                   the programs to install
+starship/                     the prompt
+iterm2/                       the iTerm2 profiles, and the script that builds them
+tests/                        the five checks described under Tests
+Brewfile                      the programs to install
 install.sh
 ```
 

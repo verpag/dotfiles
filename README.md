@@ -38,6 +38,17 @@ It refuses to start if a configuration file has a syntax error, and it deletes n
 
 To leave out step 1, run `./install.sh --no-brew`.
 
+## Windows
+
+The same terminal on Windows: this zsh setup in Ubuntu (WSL), the same font, themes and similar keys in Windows Terminal, VS Code and Cursor, and the same prompt and shortcuts in PowerShell 7.
+
+```powershell
+git clone https://github.com/verpag/dotfiles.git $HOME\dotfiles
+pwsh -ExecutionPolicy Bypass -File $HOME\dotfiles\windows\install.ps1
+```
+
+It needs PowerShell 7, Windows Terminal and Ubuntu (`wsl --install -d Ubuntu`). Settings files are backed up next to the original before they change. `-NoPrograms` and `-NoUbuntu` leave those steps out.
+
 ## First steps
 
 Open a new iTerm2 window, then:
@@ -144,6 +155,7 @@ zsh/conf.d/40-plugins.zsh     fzf, zoxide, autosuggestions, Starship, highlighti
 starship/                     the prompt
 iterm2/                       the iTerm2 profiles, and the script that builds them
 tests/                        the six checks described under Tests
+windows/                      the same setup for Windows and Ubuntu (WSL)
 Brewfile                      the programs to install
 install.sh
 ```

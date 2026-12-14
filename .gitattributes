@@ -1,0 +1,2 @@
+# The shell files must keep Unix line endings on Windows too.
+* text=auto eol=lf

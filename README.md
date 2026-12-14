@@ -32,7 +32,7 @@ cd ~/dotfiles
 
 1. Installs the programs listed in [Brewfile](Brewfile), including the font with the icons in it.
 2. Links `~/.zshrc` to `zsh/zshrc` in this folder, so an edit in the repo applies to every new terminal window.
-3. Links the iTerm2 profiles into iTerm2 and makes **Main** the profile for new windows.
+3. Links the iTerm2 profiles into iTerm2 and makes **Main** the profile for new windows, unless one of the themes already is.
 
 It refuses to start if a configuration file has a syntax error, and it deletes nothing: every file it replaces is first copied to `~/dotfiles-backup/<date>/`. If you already have a `.zshrc`, its contents are kept in `~/.zshrc.local`, so whatever it set up keeps working.
 
@@ -99,7 +99,11 @@ iTerm2 gets three profiles: **Main** (Catppuccin Mocha), **Tokyo Night** and **D
 
 The font is JetBrains Mono Nerd Font at 15 pt. To change the size or anything else every theme shares, edit [iterm2/build-profiles.py](iterm2/build-profiles.py) and run it, or edit [iterm2/profiles/1-main.json](iterm2/profiles/1-main.json) directly; iTerm2 picks up the change immediately. The status bar is defined in the same place.
 
-**If a new window looks plain** — small font, no icons, no status bar — it is not using **Main**. iTerm2 reads its profiles only when it starts, so quit and reopen it first. If **Main** itself has lost its settings (iTerm2 rewrites these files when a profile is changed in its Settings window), `python3 iterm2/build-profiles.py` builds all three again.
+Changing a profile in iTerm2's own Settings window works too, but iTerm2 then writes the change into the file, in its own layout. After it has done so, commit the files or undo the change with `git checkout iterm2/profiles`.
+
+The two themes inherit from **Main**, and **Main** from iTerm2's built-in **Default** profile. That last one is on purpose: when iTerm2 writes a profile back to its file, it leaves out every setting that equals the parent's, so a profile must never be its own parent. Keep a profile named **Default**, or change `PARENT_NAME` in the builder.
+
+**If a new window looks plain** — small font, no icons, no status bar — it is not using one of these profiles. iTerm2 reads its profiles when it starts, so quit and reopen it first, then check the name at the top of the window. If **Main** has lost its settings, `python3 iterm2/build-profiles.py` builds all three files again.
 
 ## Make it yours
 
@@ -117,7 +121,7 @@ The font is JetBrains Mono Nerd Font at 15 pt. To change the size or anything el
 
 ## Tests
 
-After changing anything, five checks make sure it all still works. They run in throwaway folders, so your own files, history and settings are not touched:
+After changing anything, six checks make sure it all still works. They run in throwaway folders, so your own files, history and settings are not touched:
 
 ```sh
 zsh -f tests/abbreviations.zsh                     # where a shortcut expands, and where it must not
@@ -125,6 +129,7 @@ python3 tests/pty_test.py                          # starts zsh in a pseudo-term
 TERM_PROGRAM=iTerm.app python3 tests/pty_test.py   # the same, as iTerm2 would
 zsh -ic 'source tests/functions.zsh'               # runs every helper function and git shortcut for real
 bash tests/install_test.sh                         # installs and uninstalls into a scratch home folder
+python3 tests/profiles_test.py                     # the iTerm2 profiles: complete, and what the builder makes
 ```
 
 ## Files
@@ -138,7 +143,7 @@ zsh/conf.d/30-keys.zsh        keyboard shortcuts
 zsh/conf.d/40-plugins.zsh     fzf, zoxide, autosuggestions, Starship, highlighting
 starship/                     the prompt
 iterm2/                       the iTerm2 profiles, and the script that builds them
-tests/                        the five checks described under Tests
+tests/                        the six checks described under Tests
 Brewfile                      the programs to install
 install.sh
 ```

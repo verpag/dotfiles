@@ -23,6 +23,7 @@ FONT = "JetBrainsMonoNF-Regular"   # "JetBrainsMono NF" from the Nerd Font cask 
 FONT_SIZE = 15
 
 MAIN_GUID = "77824A48-C3DE-4E79-9014-CFC99FB57676"
+PARENT_NAME = "Default"   # iTerm2's built-in profile, which every installation has
 
 # Name -> (preset file, fixed Guid)
 THEMES = {
@@ -30,6 +31,14 @@ THEMES = {
     "Tokyo Night": ("tokyo-night.itermcolors", "0862EE31-A445-4CAC-8577-FBE3EF8AC8C9"),
     "Dracula": ("dracula.itermcolors", "F7854BE3-3A0C-411B-A186-2C3EF7585B45"),
 }
+
+# "Main" names a parent profile on purpose. A dynamic profile without one
+# inherits from the default profile — and when iTerm2 writes a profile back to
+# its file (it does that for a profile changed in its Settings window), it
+# leaves out every value that equals the parent's. If "Main" is the default
+# profile and its own parent, that is every value it has: the file ends up with
+# nothing but its name and Guid. Inheriting from "Default" instead keeps the
+# settings in the file, whatever profile is the default one.
 
 STATUS_BAR = {
     # Components iTerm2 draws in a bar at the bottom of every window.
@@ -54,6 +63,7 @@ MAIN = {
     "Name": "Main",
     "Guid": MAIN_GUID,
     "Dynamic Profile Tag": "dotfiles",
+    "Dynamic Profile Parent Name": PARENT_NAME,
 
     # Text
     "Normal Font": f"{FONT} {FONT_SIZE}",

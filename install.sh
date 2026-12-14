@@ -70,6 +70,22 @@ check_profiles() {
   done
 }
 
+# The profiles inherit from an iTerm2 profile they name as their parent (see
+# iterm2/build-profiles.py). If there is no profile of that name, iTerm2
+# complains at every start.
+check_parent_profile() {
+  local parent profiles
+  parent="$(sed -n 's/.*"Dynamic Profile Parent Name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
+            "$DOTFILES/iterm2/profiles/1-main.json" | head -1)"
+  [[ -n "$parent" ]] || return 0
+  profiles="$(defaults read "$ITERM_DOMAIN" "New Bookmarks" 2>/dev/null)" || return 0
+  if ! grep -qE "^[[:space:]]*Name = \"?${parent}\"?;" <<<"$profiles"; then
+    warn "iTerm2 has no profile named \"$parent\". The profiles here inherit from it, so iTerm2"
+    warn "would complain at every start. Give a profile that name, or change PARENT_NAME in"
+    warn "iterm2/build-profiles.py, run that script, and run ./install.sh again."
+  fi
+}
+
 install_programs() {
   say "Installing the programs these dotfiles use"
   if command -v brew >/dev/null; then
@@ -99,26 +115,35 @@ install_iterm() {
   fi
   say "Linking the iTerm2 profiles"
   check_profiles
+  check_parent_profile
   local profile
   for profile in "$DOTFILES"/iterm2/profiles/*.json; do
     link "$profile" "$ITERM_PROFILES/$(basename "$profile")"
   done
 
-  # Remember the previous default profile, so --uninstall can put it back.
+  # Make "Main" the profile for new windows — unless one of these themes already
+  # is: which of them you picked is not for the installer to decide again.
+  # The profile that was the default before is remembered for --uninstall.
   mkdir -p "$STATE_DIR"
-  if [[ ! -f "$STATE_DIR/iterm2-default-before" ]]; then
-    defaults read "$ITERM_DOMAIN" "Default Bookmark Guid" > "$STATE_DIR/iterm2-default-before" 2>/dev/null || true
-  fi
-  if defaults write "$ITERM_DOMAIN" "Default Bookmark Guid" -string "$MAIN_GUID"; then
-    info 'new windows now use the "Main" profile (others: Tokyo Night, Dracula)'
+  local current
+  current="$(defaults read "$ITERM_DOMAIN" "Default Bookmark Guid" 2>/dev/null || true)"
+  if [[ -n "$current" ]] && grep -qE "\"Guid\"[[:space:]]*:[[:space:]]*\"$current\"" "$DOTFILES"/iterm2/profiles/*.json; then
+    info "one of these themes is already the profile for new windows, so it was left as it is"
   else
-    warn "Could not make \"Main\" the profile for new windows. In iTerm2:"
-    warn "Settings → Profiles → Main → Other Actions → Set as Default."
-  fi
-  if iterm_running; then
-    warn "iTerm2 is running, and it only reads its profiles when it starts."
-    warn "Quit and reopen it before opening new windows: until then they use"
-    warn "the old profile, whose font has no icons."
+    if [[ -n "$current" && ! -f "$STATE_DIR/iterm2-default-before" ]]; then
+      printf '%s' "$current" > "$STATE_DIR/iterm2-default-before"
+    fi
+    if defaults write "$ITERM_DOMAIN" "Default Bookmark Guid" -string "$MAIN_GUID"; then
+      info 'new windows now use the "Main" profile (others: Tokyo Night, Dracula)'
+      if iterm_running; then
+        warn "iTerm2 is running, and it only picks up the new profile when it starts."
+        warn "Quit and reopen it before opening new windows: until then they use"
+        warn "the old profile, whose font has no icons."
+      fi
+    else
+      warn "Could not make \"Main\" the profile for new windows. In iTerm2:"
+      warn "Settings → Profiles → Main → Other Actions → Set as Default."
+    fi
   fi
 }
 

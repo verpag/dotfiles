@@ -17,9 +17,10 @@
 #
 # To add your own, use the same words in ~/.zshrc.local.
 
-typeset -gA SHORTCUT       # name -> command
-typeset -gA CHEAT_ROWS     # group -> rows, one per line: name ␟ program-or-command ␟ description
-typeset -ga CHEAT_ORDER    # groups, in display order
+# Emptied first, so that `reload` does not list everything twice.
+typeset -gA SHORTCUT=()    # name -> command
+typeset -gA CHEAT_ROWS=()  # group -> rows, one per line: name ␟ program-or-command ␟ description
+typeset -ga CHEAT_ORDER=() # groups, in display order
 typeset -g CHEAT_SEP=$'\x1f'
 typeset -g CHEAT_NL=$'\n'
 

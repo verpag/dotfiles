@@ -275,7 +275,7 @@ shortcut brewup     "brew update && brew upgrade" "update Homebrew and everythin
 # ── These dotfiles ────────────────────────────────────────────────────────
 group "Dotfiles"
 dot()  { cd "$DOTFILES"; }
-zc()   { "${EDITOR:-nano}" "$DOTFILES/zsh/20-shortcuts.zsh"; }
+zc()   { "${EDITOR:-nano}" "$DOTFILES/zsh/conf.d/20-shortcuts.zsh"; }
 icfg() { "${EDITOR:-nano}" "$DOTFILES/iterm2/profiles/1-main.json"; }
 list "dot" "" "go to the dotfiles folder"
 list "zc" "" "edit your shortcuts"

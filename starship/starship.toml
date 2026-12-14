@@ -32,7 +32,7 @@ format = "on [$symbol$branch]($style) "
 # Every symbol starts with a space, which is what keeps them apart.
 [git_status]
 style = "bold yellow"
-format = '[\($all_status$ahead_behind \)]($style) '
+format = '([\($all_status$ahead_behind \)]($style) )'   # the outer ( ) hide it all when there is nothing to show
 ahead = " ⇡${count}"              # commits not pushed yet
 behind = " ⇣${count}"             # commits not pulled yet
 diverged = " ⇕⇡${ahead_count}⇣${behind_count}"

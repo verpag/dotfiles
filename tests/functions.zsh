@@ -129,6 +129,8 @@ t "brief in a repository without commits prints no error" 'cd "$scratch/fresh" &
 # ── the dotfiles themselves ───────────────────────────────────────────────
 t "dot goes to the dotfiles folder"    'dot && [[ $PWD == "$DOTFILES" ]]'
 t "reload keeps the functions"         'reload && HISTFILE="$scratch/history" && (( $+functions[brief] ))'
+t "reload does not repeat the cheat sheet" 'local n=$#CHEAT_ORDER; reload && HISTFILE="$scratch/history" && (( n > 0 && $#CHEAT_ORDER == n ))'
+t "zc opens a file that exists"        'local EDITOR=ls; zc'
 t "cheat writes plain text into a pipe" '[[ "$(out cheat git)" != *$esc* ]]'
 t "cheat lists every shortcut"         '[[ "$(out cheat all)" == *gswc* && "$(out cheat all)" == *mkcd* ]]'
 

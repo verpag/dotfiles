@@ -1,5 +1,6 @@
 """Offline Turkish walkthrough. No provider, network or credential access."""
 import argparse
+import sys
 
 LESSONS = {
     "orkestra": """1 / ORKESTRA    Bir zamanlayıcı tasarla
@@ -49,6 +50,11 @@ hesaplara bağlanmaz. Dosya yoksa durum yok yazar. Bozuk kayıtta hata verir."""
 
 
 def main():
+    if sys.platform == "win32" and not sys.stdout.isatty():
+        # Match the code page PowerShell uses to decode native pipelines.
+        import ctypes
+        cp = ctypes.windll.kernel32.GetConsoleOutputCP()
+        sys.stdout.reconfigure(encoding=f"cp{cp}" if cp else "utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("lesson", nargs="?", choices=LESSONS)
     args = parser.parse_args()

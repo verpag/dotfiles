@@ -50,7 +50,7 @@ if (Test-Path $_file) {
             $_cmd = $Matches[2].Replace('$EZA_OPTS', '--icons --group-directories-first')
             if ($_name -in 'reload', 'psg' -or ($_cmd -like 'eza *' -and !(Get-Command eza -ErrorAction SilentlyContinue))) { continue }
             # Never shadow a real PowerShell alias, cmdlet or program (gm, gl, gp, gcm, gcb, ni ...).
-            if (Get-Command $_name -CommandType Alias, Cmdlet, Application -ErrorAction SilentlyContinue) { continue }
+            if (Get-Command $_name -CommandType Alias, Cmdlet, Application -ErrorAction Ignore) { continue }
             $global:Shortcut[$_name] = $_cmd
             $global:ShortcutRows += [pscustomobject]@{ Group = $_group; Name = $_name; Command = $_cmd; What = $_what }
         }

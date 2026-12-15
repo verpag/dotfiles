@@ -1,28 +1,9 @@
 [CmdletBinding()]
 param([string]$Root = "$HOME\dotfiles", [switch]$CheckOnly)
 $ErrorActionPreference = 'Stop'
-$bundle = Split-Path -Parent $PSScriptRoot
-$updates = @{
-    'windows/profile.ps1' = '1eac6b75a35fd4ee435dd720dfbf4ac164474dda32130ceb4fcb2bbfc88ff453'
-    'zsh/zshrc' = 'faf13a784be4998dd20b55e75ffe7d7b551996c0a061067474750b02889907ec'
-}
-$pending = @()
-foreach ($file in $updates.Keys) {
-    $target = Join-Path $Root $file
-    $src = Join-Path $bundle $file
-    if ((Get-Item -LiteralPath $target).LinkType) { throw "Check link: $target" }
-    $current = (Get-FileHash -LiteralPath $target).Hash
-    if ($current -eq (Get-FileHash -LiteralPath $src).Hash) { continue }
-    if ($current -ne $updates[$file]) { throw "Local edits preserved. Check $target" }
-    $pending += $file
-}
-if ($CheckOnly) { Write-Output "Validated. Pending files: $($pending.Count)"; return }
-$stamp = [guid]::NewGuid().ToString()
-foreach ($file in $pending) {
-    $target = Join-Path $Root $file
-    Copy-Item -LiteralPath $target -Destination "$target.$stamp.bak"
-    Copy-Item -LiteralPath (Join-Path $bundle $file) -Destination $target -Force
-}
+# The old one-time copy of profile.ps1 and zshrc (pinned by hash) is gone: git keeps them current now.
+if (!(Test-Path -LiteralPath (Join-Path $Root 'windows/profile.ps1'))) { throw "Dotfiles missing: $Root" }
+if ($CheckOnly) { Write-Output 'Validated.'; return }
 Set-Location -LiteralPath $HOME
 foreach ($tool in 'codex','gemini') {
     if (!(Get-Command $tool -ErrorAction SilentlyContinue)) {

@@ -15,14 +15,33 @@
 # Real location of this file, even through a symlink.
 DOTFILES="${${(%):-%x}:A:h:h}"
 
+# WSL may already have Linuxbrew even in an SSH session without Windows PATH.
+if [[ -n ${WSL_DISTRO_NAME:-} || -d /run/WSL ]]; then
+  if [[ -x /home/linuxbrew/.linuxbrew/bin/brew && -z ${HOMEBREW_PREFIX:-} ]]; then
+    eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv zsh)"
+  fi
+  typeset -U fpath
+  [[ -n $HOMEBREW_PREFIX ]] && fpath=("$HOMEBREW_PREFIX/share/zsh-completions" "${fpath[@]}")
+  [[ -n $WT_SESSION ]] && : ${DOTFILES_ICONS:=1}
+fi
+
 # 00–30: options, cheat sheet, shortcuts, keys.
 for _conf in "$DOTFILES"/zsh/conf.d/[0-3][0-9]-*.zsh(N); do
   source "$_conf"
 done
 
+unset _COLOURS_WSL_LOADED
 # Your own file loads here: `shortcut`, `group` and `list` already exist,
 # and DOTFILES_ICONS can still be changed (see 00-options.zsh).
 [[ -r "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
+
+if [[ -n ${WSL_DISTRO_NAME:-} || -d /run/WSL ]]; then
+  [[ -r "$DOTFILES/windows/wsl.zsh" ]] && source "$DOTFILES/windows/wsl.zsh"
+fi
+
+# Find user-installed tools before initializing Starship and fzf.
+typeset -U path
+[[ -d "$HOME/.local/bin" ]] && path=("$HOME/.local/bin" "${path[@]}")
 
 # 40+: integrations with other programs. Always last, because syntax
 # highlighting has to wrap every widget that exists.

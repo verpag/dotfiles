@@ -1,83 +1,127 @@
-# PowerShell 7 with the same prompt and shortcuts as zsh on the Mac.
-# install.ps1 makes $PROFILE load this file, so edits here apply directly.
-$Dotfiles = Split-Path -Parent $PSScriptRoot
+# Loaded in both Windows PowerShell and PowerShell 7. No credentials here.
+$dotfilesProfile = Get-Item -LiteralPath $PSCommandPath
+$global:DotfilesRoot = if ($dotfilesProfile.LinkType) {
+    Split-Path -Parent (Split-Path -Parent (@($dotfilesProfile.Target)[0]))
+} else { Split-Path -Parent $PSScriptRoot }
+if ($global:ColoursLoadedRoot -eq $global:DotfilesRoot) { return }
+$global:ColoursLoadedRoot = $global:DotfilesRoot
+if (!$env:EDITOR) { $env:EDITOR = 'notepad.exe' }
 
-# ── Prompt ──────────────────────────────────────────────
-$env:STARSHIP_CONFIG = "$Dotfiles\starship\starship.toml"   # same prompt as the Mac
-if (Get-Command starship -EA 0) { Invoke-Expression (&starship init powershell) }
-
-# ── Smart cd (z <partial-name>) ─────────────────────────
-if (Get-Command zoxide -EA 0) { Invoke-Expression (& { (zoxide init powershell | Out-String) }) }
-
-# ── Autosuggestions & syntax colors (like zsh) ──────────
-try { Set-PSReadLineOption -PredictionSource HistoryAndPlugin -PredictionViewStyle InlineView } catch {}
-Set-PSReadLineOption -EditMode Windows -BellStyle None
-Set-PSReadLineOption -Colors @{
-    Command          = '#89b4fa'
-    Parameter        = '#f5c2e7'
-    String           = '#a6e3a1'
-    Operator         = '#94e2d5'
-    Variable         = '#cba6f7'
-    Number           = '#fab387'
-    Comment          = '#6c7086'
-    InlinePrediction = '#585b70'
+foreach ($binDir in @("$HOME\.grok\bin", "$env:LOCALAPPDATA\Microsoft\WinGet\Links", "$env:APPDATA\npm", "$env:ProgramFiles\starship\bin", "$env:ProgramFiles\nodejs")) {
+    if ((Test-Path -LiteralPath $binDir) -and ($env:Path -split ';') -notcontains $binDir) {
+        $env:Path += ";$binDir"
+    }
 }
-Set-PSReadLineKeyHandler -Key Tab        -Function MenuComplete
-Set-PSReadLineKeyHandler -Key UpArrow    -Function HistorySearchBackward
-Set-PSReadLineKeyHandler -Key DownArrow  -Function HistorySearchForward
-Set-PSReadLineKeyHandler -Key RightArrow -Function ForwardChar   # accept suggestion
+$global:ColoursZCode = Join-Path $global:DotfilesRoot 'windows/zcode-entry.txt'
+if (Test-Path -LiteralPath $global:ColoursZCode) {
+    function global:zcode {
+        $entry = (Get-Content -LiteralPath $global:ColoursZCode -TotalCount 1)
+        if ($entry -ne "$env:ProgramFiles\ZCode\resources\glm\zcode.cjs" -or !(Test-Path -LiteralPath $entry)) {
+            throw 'Check the ZCode installation.'
+        }
+        & node.exe $entry @args
+    }
+}
 
-# ── ls with icons (eza) ─────────────────────────────────
-Remove-Item Alias:ls -Force -ErrorAction Ignore
-function ls   { if ($args) { eza --icons --group-directories-first @args } else { eza -l --icons --git --time-style=relative --group-directories-first . } }
-function ll   { eza -l --icons --git --group-directories-first @args }
-function la   { eza -la --icons --git --group-directories-first @args }
-function tree { eza --tree --icons --level=2 @args }
-
-# ── Handy mac-like commands ─────────────────────────────
-function open  { param($p='.') Invoke-Item $p }
-function touch { param($f) if (Test-Path $f) { (Get-Item $f).LastWriteTime = Get-Date } else { New-Item $f -ItemType File | Out-Null } }
-function which { param($c) (Get-Command $c).Source }
-function ..    { Set-Location .. }
-
-# ── The Mac's shortcuts (read from ~/dotfiles, so they stay in step) ─────
-# `gs` + Space becomes `git status -sb`. `cheat` or `cheat git` lists them.
-$Shortcut = [ordered]@{}; $ShortcutRows = @()
-$_file = "$Dotfiles\zsh\conf.d\20-shortcuts.zsh"
-if (Test-Path $_file) {
-    $_group = ''
-    foreach ($_line in [IO.File]::ReadAllLines($_file)) {
-        if ($_line -match '^group "(.+)"') { $_group = $Matches[1]; continue }
-        if ($_group -in 'macOS', 'Dotfiles') { continue }
-        if ($_line -match '^shortcut\s+(\S+)\s+"([^"]*)"\s+"(.*)"\s*$') {
-            $_name = $Matches[1]; $_what = $Matches[3]
-            $_cmd = $Matches[2].Replace('$EZA_OPTS', '--icons --group-directories-first')
-            if ($_name -in 'reload', 'psg') { continue }
-            $Shortcut[$_name] = $_cmd
-            $ShortcutRows += [pscustomobject]@{ Group = $_group; Name = $_name; Command = $_cmd; What = $_what }
+function global:edit { & $env:EDITOR @args }
+function global:config {
+    param([ValidateSet('shell','zshrc','local','ai','prompt')]$Section = 'shell')
+    switch ($Section) {
+        local { edit (Join-Path $HOME '.dotfiles.local.ps1') }
+        prompt { edit $env:STARSHIP_CONFIG }
+        default { edit (Join-Path $global:DotfilesRoot 'windows/profile.ps1') }
+    }
+}
+function global:zshrc { config shell }
+function global:zc { config shell }
+function global:dot { Set-Location -LiteralPath $global:DotfilesRoot }
+function global:reload { $global:ColoursLoadedRoot = $null; . (Join-Path $global:DotfilesRoot 'windows/profile.ps1') }
+function global:orchestra {
+    if ($args[0] -eq 'check') { ai status; return }
+    if ($args.Count) {
+        $task = Join-Path $global:DotfilesRoot 'bin/orchestra.py'
+        if (Get-Command py -ErrorAction SilentlyContinue) { py -3 $task @args }
+        else { python $task @args }
+        return
+    }
+    $folders = if ($env:ORCHESTRA_HOME) { $env:ORCHESTRA_HOME } else { 'C:\AI-Orchestrator'; Join-Path $HOME 'AI-Orchestrator' }
+    foreach ($folder in $folders) {
+        if (Test-Path -LiteralPath $folder -PathType Container) {
+            Set-Location -LiteralPath $folder
+            return
+        }
+    }
+    Write-Error 'AI-Orchestrator folder not found.'
+}
+function global:ai {
+    param([ValidateSet('login','status','token')][Parameter(Mandatory)]$Action,
+          [ValidateSet('codex','claude','grok','gemini','zcode')]$Name)
+    switch ($Action) {
+        login {
+            switch ($Name) {
+                claude { claude auth login }
+                gemini { gemini }
+                { $_ -in 'codex','grok','zcode' } { & $Name login }
+                default { throw 'ai login codex|claude|grok|gemini|zcode' }
+            }
+        }
+        token {
+            foreach ($key in 'OPENAI_API_KEY','ANTHROPIC_API_KEY','CLAUDE_CODE_OAUTH_TOKEN','XAI_API_KEY','GEMINI_API_KEY','GOOGLE_API_KEY','ZAI_API_KEY','ZHIPUAI_API_KEY') {
+                if ([Environment]::GetEnvironmentVariable($key)) { "$key set" } else { "$key unset" }
+            }
+        }
+        status {
+            foreach ($tool in 'codex','claude','grok','gemini','zcode') {
+                if ($tool -eq 'zcode' -and (Test-Path -LiteralPath $global:ColoursZCode)) {
+                    'zcode  CLI via node.exe (login unverified)'
+                    continue
+                }
+                $cmd = Get-Command $tool -CommandType Application,ExternalScript -ErrorAction SilentlyContinue | Select-Object -First 1
+                if (!$cmd) { "$tool  missing"; continue }
+                if ($tool -eq 'zcode' -and $cmd.Path -like '*\ZCode\ZCode.exe') {
+                    'zcode  desktop only (CLI unverified)'
+                    continue
+                }
+                $state = 'login unverified'
+                if ($tool -in 'codex','claude') {
+                    # Windows PowerShell 5.1 can turn informational stderr into
+                    # a terminating NativeCommandError under Stop. Scope this
+                    # preference to the probe and use the process exit code.
+                    $signedIn = & {
+                        $ErrorActionPreference = 'Continue'
+                        $PSNativeCommandUseErrorActionPreference = $false
+                        try {
+                            if ($tool -eq 'codex') {
+                                & $cmd.Path login status *> $null
+                                return ($LASTEXITCODE -eq 0)
+                            }
+                            $data = & $cmd.Path auth status --json 2>$null
+                            return ($LASTEXITCODE -eq 0 -and ($data -join '') -match '"loggedIn":\s*true')
+                        } catch { return $false }
+                    }
+                    if ($signedIn -eq $true) { $state = 'signed in' }
+                }
+                "$tool  $($cmd.Path) ($state)"
+            }
         }
     }
 }
-function Expand-MacShortcut {
-    $line = $null; $cursor = 0
-    [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$line, [ref]$cursor)
-    if ($line.Substring(0, $cursor) -match '(?:^|[;|&({])\s*([A-Za-z]+)$') {
-        $word = $Matches[1]
-        if ($Shortcut.Contains($word)) {
-            [Microsoft.PowerShell.PSConsoleReadLine]::Replace($cursor - $word.Length, $word.Length, $Shortcut[$word])
-        }
+function global:cheat {
+    param($Word)
+    if ($Word -and $Word -ne 'ai' -and $global:ShortcutRows) {
+        $global:ShortcutRows | Where-Object { "$($_.Group) $($_.Name) $($_.Command) $($_.What)" -like "*$Word*" } | Format-Table Name, Command, What -GroupBy Group
+        return
     }
+    if (!$Word -and $global:ShortcutRows) { $global:ShortcutRows | Format-Table Name, Command, What -GroupBy Group }
+    'ai status | ai token | ai login NAME | orchestra | config [shell|local|ai|prompt] | edit FILE | dot | reload' }
+
+$theme = if ($env:DOTFILES_ICONS -eq '1' -or ($env:WT_SESSION -and $env:DOTFILES_ICONS -ne '0')) { 'starship/starship.toml' } else { 'starship/plain.toml' }
+$env:STARSHIP_CONFIG = Join-Path $global:DotfilesRoot $theme
+if (Test-Path -LiteralPath (Join-Path $HOME '.dotfiles.local.ps1')) { . (Join-Path $HOME '.dotfiles.local.ps1') }
+if ($env:TERM -ne "dumb" -and (Get-Command starship -CommandType Application -ErrorAction SilentlyContinue)) {
+    Invoke-Expression (& starship init powershell | Out-String)
 }
-Set-PSReadLineKeyHandler -Key Spacebar -ScriptBlock { Expand-MacShortcut; [Microsoft.PowerShell.PSConsoleReadLine]::Insert(' ') }
-Set-PSReadLineKeyHandler -Key Enter    -ScriptBlock { Expand-MacShortcut; [Microsoft.PowerShell.PSConsoleReadLine]::AcceptLine() }
-function cheat { param($Word) $ShortcutRows | Where-Object { -not $Word -or "$($_.Group) $($_.Name) $($_.Command) $($_.What)" -like "*$Word*" } | Format-Table Name, Command, What -GroupBy Group }
-function reload { . $PROFILE }
-function dot    { Set-Location $Dotfiles }
-function grt    { Set-Location (git rev-parse --show-toplevel) }
-function lg     { lazygit @args }
-function sys    { btop @args }
-function lt     { param($Level = 2) eza --tree --icons --git-ignore --group-directories-first --level=$Level . }
-function mkcd   { param($Name) New-Item -ItemType Directory -Force $Name | Out-Null; Set-Location $Name }
-function ...    { Set-Location ..\.. }
-function ....   { Set-Location ..\..\.. }
-Remove-Variable _file, _group, _line, _name, _what, _cmd -ErrorAction Ignore
+
+if ($PSVersionTable.PSVersion.Major -ge 7 -and $env:TERM -ne 'dumb' -and (Get-Module PSReadLine)) {
+    . (Join-Path $global:DotfilesRoot 'windows/shortcuts.ps1')
+}

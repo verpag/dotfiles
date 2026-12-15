@@ -4,3 +4,8 @@
 # Personal files never belong in the repo
 .zshrc.local
 zsh/conf.d/*.local.zsh
+.dotfiles.local.ps1
+*.ps1.*.bak
+.env
+.env.*
+windows/zcode-entry.txt

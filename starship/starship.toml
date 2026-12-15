@@ -6,7 +6,7 @@
 #   ~/dotfiles on  main ( !1 ?1 ⇡1 )   v18.18.0  took 3s
 #   ❯
 
-add_newline = true
+add_newline = false
 command_timeout = 500
 
 format = "$directory$git_branch$git_status$nodejs$python${custom.ruby_project}$cmd_duration$status$line_break$character"

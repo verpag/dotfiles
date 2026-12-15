@@ -25,7 +25,7 @@ setopt numericglobsort       # sort image2 before image10
 setopt longlistjobs          # more detail about background jobs
 setopt rmstarwait            # a short pause before `rm *` in certain cases
 
-export EDITOR="nano"         # used by Ctrl-X Ctrl-E, git commit, …
+export EDITOR="${EDITOR:-nano}"         # used by Ctrl-X Ctrl-E, git commit, …
 command -v bat >/dev/null && export MANPAGER="sh -c 'col -bx | bat -l man -p'"  # coloured man pages
 
 # ── Icons ─────────────────────────────────────────────────────────────────

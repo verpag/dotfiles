@@ -109,6 +109,13 @@ function global:ai {
                         } catch { return $false }
                     }
                     if ($signedIn -eq $true) { $state = 'signed in' }
+                    elseif ($tool -eq 'agy' -and (Test-Path '\\wsl.localhost\Ubuntu\tmp')) {
+                        Push-Location -LiteralPath '\\wsl.localhost\Ubuntu\tmp'
+                        try {
+                            & $cmd.Path login --status *> $null
+                            if ($LASTEXITCODE -eq 0) { $state = 'signed in via Ubuntu (WSL)' }
+                        } finally { Pop-Location }
+                    }
                 }
                 "$tool  $($cmd.Path) ($state)"
             }

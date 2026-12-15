@@ -8,10 +8,9 @@ import signal
 import subprocess
 import sys
 import tempfile
-import sys
 
 FLAGS = {
-    "agy": ["--mode", "plan", "--sandbox", "--disable-slash-commands"],
+    "agy": ["--mode", "plan", "--sandbox"],
     "grok": ["--permission-mode", "plan", "--no-subagents", "--no-memory", "--disable-web-search"],
     "gemini": ["--approval-mode", "plan"],
     "zcode": ["--mode", "plan", "--workflow-mode", "disabled"],
@@ -67,6 +66,26 @@ def main():
         for folder in roots:
             router = folder / "tools" / "roles.py"
             if router.is_file():
+                # The Windows AGY executable keeps separate Windows and Ubuntu logins.
+                if os.name == "nt" and folder == Path("C:/AI-Orchestrator"):
+                    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+                    parser.add_argument("--via")
+                    options, _ = parser.parse_known_args(sys.argv[2:])
+                    via = options.via or ("zcode" if sys.argv[1] == "kod" else "agy")
+                    if via == "agy" and shutil.which("agy.exe") and shutil.which("wsl.exe"):
+                        try:
+                            probe = subprocess.run(["agy.exe", "login", "--status"],
+                                cwd=tempfile.gettempdir(), stdin=subprocess.DEVNULL,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+                        except (OSError, subprocess.TimeoutExpired):
+                            return 1
+                        if probe.returncode == 1:
+                            ubuntu = Path(r"\\wsl.localhost\Ubuntu\tmp")
+                            if ubuntu.is_dir():
+                                # Let roles.py create its private working directory in Ubuntu.
+                                print("AGY: Ubuntu (WSL)", file=sys.stderr)
+                                return subprocess.call([sys.executable, str(router), *sys.argv[1:]],
+                                    env=dict(os.environ, TMPDIR=str(ubuntu)))
                 return subprocess.call([sys.executable, str(router), *sys.argv[1:]])
         print("AI-Orchestrator/tools/roles.py missing. Check ORCHESTRA_HOME.", file=sys.stderr)
         return 1

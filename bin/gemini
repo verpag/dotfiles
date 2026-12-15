@@ -1,0 +1,9 @@
+#!/bin/zsh
+# Resolve the global npm installation even inside a project using another Node.
+cli="$HOME/.local/share/cli-runtime/bin/gemini"
+if [[ ! -x $cli ]] && (( $+commands[nodenv] )); then
+  cli=$(NODENV_VERSION="$(nodenv global)" nodenv which gemini) || exit 1
+fi
+[[ -x $cli ]] || { echo 'Install @google/gemini-cli first' >&2; exit 1; }
+export PATH="$HOME/.local/share/cli-runtime/bin:$PATH"
+exec "$cli" "$@"

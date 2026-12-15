@@ -316,9 +316,9 @@ def main():
 
     v = sh.run("z --help")
     check("zoxide `z` is available", "Usage" in v or "zoxide" in v, tail(v, 500))
-    v = sh.run("dot")
+    v = sh.run("dot && pwd -P")
     check("`dot` goes to the dotfiles folder",
-          re.search(r"^\S*dotfiles( on \S+)?( \( [^)]* \))?\s*$", v, re.M) is not None, tail(v, 500))   # clean or not
+          str(REPO) in v.splitlines(), tail(v, 500))
     if RUBY:
         v = sh.run(f"cd {BASE}/gemapp")
         lines = [x for x in v.splitlines() if x.strip()]

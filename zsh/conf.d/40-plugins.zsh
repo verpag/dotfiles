@@ -4,8 +4,10 @@
 function {
   local share="${HOMEBREW_PREFIX:-/opt/homebrew}/share"
 
+  [[ -d "$share" ]] || share=/usr/share
+
   # fzf — fuzzy finder: ⌃R history, ⌃T files, ⌥C folders
-  if (( $+commands[fzf] )); then
+  if [[ -t 0 ]] && (( $+commands[fzf] )); then
     export FZF_DEFAULT_OPTS="--height=40% --layout=reverse --border --info=inline"
     export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
     export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
@@ -13,14 +15,18 @@ function {
     export FZF_ALT_C_COMMAND='fd --type d --hidden --follow --exclude .git'
     export FZF_ALT_C_OPTS="--preview 'eza --tree --color=always {} | head -200'"
     export FZF_CTRL_R_OPTS="--preview 'echo {}' --preview-window up:3:wrap"
-    source <(fzf --zsh)
+    if fzf --help 2>&1 | grep -q -- --zsh; then
+      source <(fzf --zsh)
+    elif [[ -r /usr/share/doc/fzf/examples/key-bindings.zsh ]]; then
+      source /usr/share/doc/fzf/examples/key-bindings.zsh
+    fi
   fi
 
   # zoxide — `z` learns your folders, `zi` picks one interactively
   (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
 
   # Grey suggestions from your history while typing (accept with End)
-  if [[ -r "$share/zsh-autosuggestions/zsh-autosuggestions.zsh" ]]; then
+  if [[ -o zle && -r "$share/zsh-autosuggestions/zsh-autosuggestions.zsh" ]]; then
     ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE="fg=8"
     ZSH_AUTOSUGGEST_STRATEGY=(history)
     source "$share/zsh-autosuggestions/zsh-autosuggestions.zsh"
@@ -48,7 +54,7 @@ function {
   fi
 
   # Colours while typing. Always last.
-  if [[ -r "$share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]]; then
+  if [[ -o zle && -r "$share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]]; then
     source "$share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
   fi
 }

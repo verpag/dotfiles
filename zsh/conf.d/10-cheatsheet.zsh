@@ -62,6 +62,7 @@ cheat() {
   typeset -A selected count
 
   for lc in "${CHEAT_ORDER[@]}"; do
+    [[ $needle == ai && $lc != AI ]] && continue
     for row in "${(@f)CHEAT_ROWS[$lc]}"; do
       fields=("${(@ps:$CHEAT_SEP:)row}")
       _available "$fields[2]" || continue

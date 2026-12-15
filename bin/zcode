@@ -1,0 +1,3 @@
+#!/bin/zsh
+export PATH="$HOME/.local/share/cli-runtime/bin:$PATH"
+exec node /Applications/ZCode.app/Contents/Resources/glm/zcode.cjs "$@"

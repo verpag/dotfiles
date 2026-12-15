@@ -1,5 +1,5 @@
 #!/bin/bash
-# Installs these dotfiles on a Mac.
+# Installs these dotfiles on macOS or Linux (including WSL).
 #
 #   ./install.sh              install everything
 #   ./install.sh --no-brew    skip installing the programs with Homebrew
@@ -169,7 +169,7 @@ uninstall() {
         fi
       done || true
   fi
-  if [[ -f "$STATE_DIR/iterm2-default-before" ]]; then
+  if [[ "$(uname)" == Darwin && -f "$STATE_DIR/iterm2-default-before" ]]; then
     if iterm_running; then
       warn "Quit iTerm2 and run ./install.sh --uninstall again to restore its default profile."
     elif defaults write "$ITERM_DOMAIN" "Default Bookmark Guid" -string "$(cat "$STATE_DIR/iterm2-default-before")"; then
@@ -182,7 +182,11 @@ uninstall() {
   info "~/.zshrc.local is yours and was left alone"
 }
 
-[[ "$(uname)" == Darwin ]] || die "These dotfiles are written for macOS."
+case "$(uname)" in
+  Darwin) ;;
+  Linux) INSTALL_BREW=0 ;;
+  *) die "Use windows/install-orchestra.ps1 for PowerShell." ;;
+esac
 
 for arg in "$@"; do
   case "$arg" in
@@ -204,7 +208,7 @@ BACKUP_DIR="$BACKUP_ROOT/$(date +%Y%m%d-%H%M%S)"   # created only if something n
 check_config
 [[ "$INSTALL_BREW" == 1 ]] && install_programs
 install_shell
-install_iterm
+if [[ "$(uname)" == Darwin ]]; then install_iterm; fi
 
 say "Done"
 info 'Open a new terminal window and type cheat to see every shortcut.'

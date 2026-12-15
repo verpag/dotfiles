@@ -104,6 +104,54 @@ A few to start with:
 
 The left Option key acts as Alt in iTerm2; the right one still types symbols. In Terminal.app, switch on *Settings → Profiles → Keyboard → Use Option as Meta key* to get the `Alt` shortcuts.
 
+## Shared terminal setup
+
+On macOS use the installer above. On WSL with zsh installed, run
+`bash install.sh --no-brew` and start zsh. From a permanent Windows checkout,
+`.\windows\install-both.ps1` links the same checkout into the default WSL
+distribution and both PowerShell profiles. Use `-Distribution Ubuntu` to
+choose a distribution. Existing regular profiles are backed up before
+appending a loader. New profiles use symlinks when available, otherwise a
+loader. For Windows alone run `.\windows\install-orchestra.ps1`.
+Reopen the shells. Install Starship on each system for the shared prompt.
+
+| Command | Purpose |
+| --- | --- |
+| `dot`, `orchestra` | Open dotfiles or AI-Orchestrator. Override the latter with ORCHESTRA_HOME. |
+| `ai status` | Show executable paths and supported login checks. |
+| `ai login grok` | Start native sign-in for grok, gemini, zcode, codex or claude. Gemini opens its interactive UI. |
+| `ai token` | Check environment variable presence. OAuth sessions can work with all variables unset. |
+| `edit FILE`, `config local` | Use EDITOR to edit a file or machine-specific settings. Set EDITOR to one executable. |
+| `config ai`, `config prompt`, `zshrc`, `reload` | Edit AI helpers, Starship or the active shell profile, then reload. |
+| `orchestra gemini "hello"` | Send a one-off request via Python 3 and the local CLI in plan mode. Also supports grok and zcode. |
+
+Keep provider sign-ins, keys and tokens on each system. Never link credential
+folders into git. Local overrides go in `~/.zshrc.local` or `~/.dotfiles.local.ps1`.
+One-off requests use the selected provider account and may consume quota.
+They bypass the shared queue. Avoid secrets in arguments. Windows batch
+launchers require running the native interactive CLI directly.
+
+## Optional AI tools
+
+Run `cheat ai` to find Grok, Gemini and ZCode. The shell also checks
+`~/.grok/bin` for the [official Grok CLI](https://x.ai/build).
+
+For Gemini and ZCode, install Node 24 and the ZCode desktop app in
+`/Applications`. From the repository root, run the following once.
+
+```sh
+mkdir -p ~/.local/bin
+npm install -g --prefix "$HOME/.local/share/cli-runtime" @google/gemini-cli
+ln -s "$PWD/bin/gemini" ~/.local/bin/gemini
+ln -s "$PWD/bin/zcode" ~/.local/bin/zcode
+exec zsh -l
+```
+
+If projects use an older Node, place a Node 24 executable at
+`~/.local/share/cli-runtime/bin/node`. Only the two launchers use that
+directory. Gemini also supports a global npm install managed by nodenv.
+ZCode uses the app's bundled `Resources/glm/zcode.cjs` entry point.
+
 ## Themes
 
 iTerm2 gets three profiles: **Main** (Catppuccin Mocha), **Tokyo Night** and **Dracula**. The prompt uses the terminal's own colours, so it follows the theme. To switch, open the **Profiles** menu and pick one. To make another one the default: *Settings → Profiles → Other Actions → Set as Default*.
@@ -175,3 +223,36 @@ The colour schemes come from their own projects, all under the MIT licence: [Cat
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
+
+### Windows and WSL using one Git checkout
+
+Use `$HOME\dotfiles` on Windows. On WSL, `~/.zshrc` points to its
+`zsh/zshrc`. WSL loads `windows/wsl.zsh` automatically. Windows Terminal
+uses icons by default. Set DOTFILES_ICONS to 0 for a plain prompt.
+PowerShell 7 loads the shared abbreviations when PSReadLine is present.
+`reload` reloads the managed profile. Use `ai status` after starting a fresh
+shell. Credential checks are local to the CLI installation in that shell.
+
+### Sync between the Mac and COLORS
+
+The two personal checkouts share the branch `sync/terminal-20261215`.
+Windows and WSL edit one checkout. The Mac uses the Git remote `colors`
+at `colors-wsl:dotfiles` over the existing SSH connection. GitHub stays
+separate. Only commit files you intend to share with both machines.
+
+Run `python3 ~/dotfiles/bin/sync-colors.py --check` on the Mac to compare
+commits. Omit `--check` to fast-forward the older checkout. Both trees
+must be clean. Changes that have not been committed, a branch switch, or
+diverging commits pause the transfer. No automatic commit, reset or merge
+commit is performed. A failed connection is retried at the next interval.
+
+Run `bash ~/dotfiles/bin/install-sync-mac.sh` to install or update the
+per-user launch agent. It checks every five minutes while the Mac user is
+logged in and awake. The installed script is a separate copy. Read the last
+result with `cat ~/.local/state/dotfiles/status`. Open a new shell after
+profile changes. To stop syncing, run these commands on the Mac.
+
+```sh
+launchctl bootout "gui/$(id -u)/local.dotfiles.colors-sync"
+mv ~/Library/LaunchAgents/local.dotfiles.colors-sync.plist ~/.local/state/dotfiles/
+```

@@ -1,14 +1,6 @@
-# zsh in Ubuntu (WSL): Homebrew, and the macOS commands done the Windows way.
-# ~/.zshrc.local loads this file; setup-ubuntu.sh adds the line.
-
-eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv zsh)"
-fpath=("$HOMEBREW_PREFIX/share/zsh-completions" $fpath)
-typeset -U path PATH
-export PATH="$HOME/.local/bin:$PATH"
-
-# Windows Terminal uses the same Nerd Font as iTerm2 on the Mac.
-[[ -n $WT_SESSION ]] && DOTFILES_ICONS=1
-
+# This also supports an older ~/.zshrc.local that sources this file.
+[[ -n ${_COLOURS_WSL_LOADED:-} ]] && return 0
+typeset -g _COLOURS_WSL_LOADED=1
 # Alt+arrows move by word (Windows Terminal sends these codes)
 bindkey '^[[1;3C' forward-word
 bindkey '^[[1;3D' backward-word

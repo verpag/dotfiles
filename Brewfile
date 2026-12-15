@@ -27,3 +27,6 @@ brew "zsh-completions"
 
 # The font with the icons in it
 cask "font-jetbrains-mono-nerd-font"
+
+# The private tunnel to COLORS, so ssh colors-wsl works from any network
+cask "tailscale-app"

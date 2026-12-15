@@ -49,6 +49,8 @@ pwsh -ExecutionPolicy Bypass -File $HOME\dotfiles\windows\install.ps1
 
 It needs PowerShell 7, Windows Terminal and Ubuntu (`wsl --install -d Ubuntu`). Settings files are backed up next to the original before they change. `-NoPrograms` and `-NoUbuntu` leave those steps out.
 
+To let other machines reach this Ubuntu over ssh, see [windows/wsl-ssh-setup.ps1](windows/wsl-ssh-setup.ps1) and the *Working on one machine from the other* section below.
+
 ## First steps
 
 Open a new iTerm2 window, then:
@@ -134,6 +136,61 @@ folders into git. Local overrides go in `~/.zshrc.local` or `~/.dotfiles.local.p
 One-off requests use the selected provider account and may consume quota.
 The ZCode role uses the shared queue. Other local CLI requests bypass it. Avoid secrets in arguments. Windows batch
 launchers require running the native interactive CLI directly.
+
+## Working on one machine from the other
+
+The Mac mini and COLORS reach each other over ssh through a [Tailscale](https://tailscale.com) tunnel — from any network, with a key, no password:
+
+```
+Mac mini ── ssh colors-wsl (port 2222) ──▶ Ubuntu inside WSL on COLORS
+COLORS   ── ssh mac-mini   (port 22)   ──▶ macOS on the Mac mini
+```
+
+The same `colors-wsl` alias also carries the 5-minute checkout sync and the `colors-wsl:dotfiles` git remote, so the shared setup above rests on this layer.
+
+One-time setup:
+
+1. **Tailscale on both machines, signed in to the same account.** `brew bundle` installs it on the Mac; on Windows: `winget install --id Tailscale.Tailscale -e`. `tailscale status` lists every machine with its stable `100.x.y.z` address.
+2. **On COLORS**, in an administrator PowerShell: `.\windows\wsl-ssh-setup.ps1`. It installs an ssh server inside Ubuntu, forwards Windows port 2222 to it, opens the firewall for the local network and the Tailscale range, and adds a sign-in task that renews the forward whenever WSL comes back with a new address. `-CheckOnly` reports the state of all four pieces without changing anything.
+3. **On the Mac:** System Settings → General → Sharing → turn on *Remote Login*.
+4. **Keys, once in each direction.** On the Mac: `ssh-copy-id colors-wsl` (the Ubuntu password, one last time). On COLORS: `type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh mac-mini "cat >> ~/.ssh/authorized_keys"` (the Mac password, one last time).
+5. **Aliases.** In `~/.ssh/config` on the Mac:
+
+   ```
+   Host colors-wsl colors-win
+       HostName <COLORS address from tailscale status>
+       IdentityFile ~/.ssh/id_rsa
+       IdentitiesOnly yes
+   Host colors-wsl
+       Port 2222
+       User <Ubuntu user>
+   Host colors-win
+       Port 22
+       User <Windows user>
+   ```
+
+   In `%USERPROFILE%\.ssh\config` on COLORS:
+
+   ```
+   Host mac-mini
+       HostName <Mac address from tailscale status>
+       Port 22
+       User <macOS user>
+       IdentityFile %USERPROFILE%\.ssh\id_ed25519
+       IdentitiesOnly yes
+   ```
+
+6. **In ZCode:** Settings → Remote devices → New connection → *Import from SSH config* — `colors-wsl` on the Mac, `mac-mini` on COLORS. The first connection installs ZCode's remote component on the other machine.
+
+| From | Command | Lands in |
+| --- | --- | --- |
+| the Mac | `ssh colors-wsl` | Ubuntu on COLORS; `/mnt/c` is the Windows drive |
+| the Mac | `ssh colors-win` | Windows on COLORS — only with an ssh server there, which this setup does not install |
+| COLORS | `ssh mac-mini` | macOS on the Mac mini |
+
+`bash tests/remote-ssh.sh` checks this layer from either machine, and skips what needs the other one when it is offline.
+
+When it does not connect: `tailscale status` on both sides, and on COLORS `Start-ScheduledTask 'WSL SSH forward'` in an administrator PowerShell, then `.\windows\wsl-ssh-setup.ps1 -CheckOnly`.
 
 ## Optional AI tools
 

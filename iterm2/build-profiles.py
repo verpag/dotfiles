@@ -107,7 +107,7 @@ def load_colors(name):
 def write(name, number, profile):
     OUT.mkdir(exist_ok=True)
     path = OUT / f"{number}-{name.lower().replace(' ', '-')}.json"
-    path.write_text(json.dumps({"Profiles": [profile]}, indent=2, ensure_ascii=False) + "\n")
+    path.write_bytes((json.dumps({"Profiles": [profile]}, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))  # same bytes on every OS
     print(f"wrote {path.relative_to(HERE)}")
 
 

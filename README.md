@@ -156,6 +156,21 @@ If projects use an older Node, place a Node 24 executable at
 directory. Gemini also supports a global npm install managed by nodenv.
 ZCode uses the app's bundled `Resources/glm/zcode.cjs` entry point.
 
+### Orchestra CLI routing (`orchestra`)
+
+`zsh/conf.d/41-ai.zsh` and `bin/orchestra.py` provide quick terminal routing into `AI-Orchestrator`:
+
+```sh
+orchestra                         # cd into AI-Orchestrator (ORCHESTRA_HOME or ~/AI-Orchestrator)
+orchestra check                   # run `ai status` for installed CLIs and sessions
+orchestra kod "task"              # route coding/test drafts to the COLORS ZCode queue
+orchestra konsept "task"          # route design/concept drafts to local Antigravity CLI (agy)
+orchestra agy "task"              # run Antigravity CLI directly
+ai login agy                      # sign in to Antigravity CLI separately from legacy Gemini CLI
+```
+
+`zsh/zshrc` exports `DOTFILES` so child shells (such as agent command runners) find `bin/orchestra.py` reliably. On Windows, if no native Windows `agy` login exists, `orchestra.py` falls back to the Ubuntu WSL `agy` session.
+
 ## Themes
 
 iTerm2 gets three profiles: **Main** (Catppuccin Mocha), **Tokyo Night** and **Dracula**. The prompt uses the terminal's own colours, so it follows the theme. To switch, open the **Profiles** menu and pick one. To make another one the default: *Settings → Profiles → Other Actions → Set as Default*.
@@ -193,6 +208,7 @@ TERM_PROGRAM=iTerm.app python3 tests/pty_test.py   # the same, as iTerm2 would
 zsh -ic 'source tests/functions.zsh'               # runs every helper function and git shortcut for real
 bash tests/install_test.sh                         # installs and uninstalls into a scratch home folder
 python3 tests/profiles_test.py                     # the iTerm2 profiles: complete, and what the builder makes
+bash tests/sync-colors.sh                          # Mac <-> COLORS clean fast-forward and pause-on-dirty rules
 ```
 
 ## Files
@@ -204,10 +220,13 @@ zsh/conf.d/10-cheatsheet.zsh  the `cheat` command and the typing hints
 zsh/conf.d/20-shortcuts.zsh   every shortcut
 zsh/conf.d/30-keys.zsh        keyboard shortcuts
 zsh/conf.d/40-plugins.zsh     fzf, zoxide, autosuggestions, Starship, highlighting
+zsh/conf.d/41-ai.zsh          `ai` / `orchestra` shell functions and CLI wrappers
+bin/                          `orchestra.py`, `sync-colors.py`, `install-sync-mac.sh`, CLI shims
 starship/                     the prompt
 iterm2/                       the iTerm2 profiles, and the script that builds them
-tests/                        the six checks described under Tests
+tests/                        the checks described under Tests
 windows/                      the same setup for Windows and Ubuntu (WSL)
+CHANGELOG.md                  notable terminal & sync changes
 Brewfile                      the programs to install
 install.sh
 ```

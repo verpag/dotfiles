@@ -60,6 +60,8 @@ def run(name, prompt=None, timeout=15):
 
 
 def main():
+    if sys.argv[1:2] == ["tutorial"]:
+        return subprocess.call([sys.executable, str(Path(__file__).with_name("tutorial.py")), *sys.argv[2:]])
     if sys.argv[1:2] and sys.argv[1] in ("kod", "konsept", "agy"):
         root = os.environ.get("ORCHESTRA_HOME")
         roots = [Path(root)] if root else ([Path("C:/AI-Orchestrator")] if os.name == "nt" else []) + [Path.home() / "AI-Orchestrator", Path("/mnt/c/AI-Orchestrator")]
@@ -89,7 +91,7 @@ def main():
                 return subprocess.call([sys.executable, str(router), *sys.argv[1:]])
         print("AI-Orchestrator/tools/roles.py missing. Check ORCHESTRA_HOME.", file=sys.stderr)
         return 1
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, epilog="Offline guide: orchestra tutorial [orkestra|infra]")
     parser.add_argument("target", choices=["check", "kod", "konsept", *FLAGS])
     parser.add_argument("prompt", nargs="?", help="text or - for stdin")
     parser.add_argument("--wait", type=int, default=180, help="timeout in seconds")

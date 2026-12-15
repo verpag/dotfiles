@@ -129,7 +129,7 @@ function global:cheat {
         return
     }
     if (!$Word -and $global:ShortcutRows) { $global:ShortcutRows | Format-Table Name, Command, What -GroupBy Group }
-    'ai status | ai token | ai login NAME | orchestra [kod|konsept|agy] | config [shell|local|ai|prompt] | edit FILE | dot | reload' }
+    'orchestra tutorial | ai status | ai token | ai login NAME | orchestra [kod|konsept|agy] | config [shell|local|ai|prompt] | edit FILE | dot | reload' }
 
 $theme = if ($env:DOTFILES_ICONS -eq '1' -or ($env:WT_SESSION -and $env:DOTFILES_ICONS -ne '0')) { 'starship/starship.toml' } else { 'starship/plain.toml' }
 $env:STARSHIP_CONFIG = Join-Path $global:DotfilesRoot $theme

@@ -64,11 +64,18 @@ else {
     $d = $s.profiles.defaults
     $d['colorScheme'] = 'Catppuccin Mocha'; $d['opacity'] = 100; $d['useAcrylic'] = $false; $d['historySize'] = 10000
     $d['font'] = [ordered]@{ face = 'JetBrainsMono NF'; size = 12 }   # looks like 15 pt on the Mac
+    $ubuntuHome = wsl.exe -d Ubuntu --exec printenv HOME 2>$null
+    $ubuntuHomeUnc = if (-not $LASTEXITCODE -and $ubuntuHome -match '^/') { '\\wsl.localhost\Ubuntu' + ($ubuntuHome.Trim() -replace '/', '\') }
     $mine = @(
         @('{77824a48-c3de-4e79-9014-cfc99fb57676}', 'Main', 'Catppuccin Mocha'),
         @('{5d1c1f0e-6f0b-4c55-9f5e-0a3a6b7c1d02}', 'Tokyo Night', 'Tokyo Night'),
         @('{5d1c1f0e-6f0b-4c55-9f5e-0a3a6b7c1d03}', 'Dracula', 'Dracula')
-    ) | ForEach-Object { [ordered]@{ guid = $_[0]; name = $_[1]; colorScheme = $_[2]; commandline = 'wsl.exe -d Ubuntu --cd ~'; hidden = $false } }
+    ) | ForEach-Object {
+        # No --cd ~: it overrode the folder from Explorer's "Open in Terminal". The Ubuntu home is the start folder instead.
+        $p = [ordered]@{ guid = $_[0]; name = $_[1]; colorScheme = $_[2]; commandline = 'wsl.exe -d Ubuntu'; hidden = $false }
+        if ($ubuntuHomeUnc) { $p['startingDirectory'] = $ubuntuHomeUnc }
+        $p
+    }
     $s.profiles['list'] = @($mine) + @(@($s.profiles['list']) | Where-Object { $_ -and $_.guid -notin $mine.guid })
     $s['defaultProfile'] = $mine[0].guid
 

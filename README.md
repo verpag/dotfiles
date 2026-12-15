@@ -232,3 +232,27 @@ uses icons by default. Set DOTFILES_ICONS to 0 for a plain prompt.
 PowerShell 7 loads the shared abbreviations when PSReadLine is present.
 `reload` reloads the managed profile. Use `ai status` after starting a fresh
 shell. Credential checks are local to the CLI installation in that shell.
+
+### Sync between the Mac and COLORS
+
+The two personal checkouts share the branch `sync/terminal-20261215`.
+Windows and WSL edit one checkout. The Mac uses the Git remote `colors`
+at `colors-wsl:dotfiles` over the existing SSH connection. GitHub stays
+separate. Only commit files you intend to share with both machines.
+
+Run `python3 ~/dotfiles/bin/sync-colors.py --check` on the Mac to compare
+commits. Omit `--check` to fast-forward the older checkout. Both trees
+must be clean. Changes that have not been committed, a branch switch, or
+diverging commits pause the transfer. No automatic commit, reset or merge
+commit is performed. A failed connection is retried at the next interval.
+
+Run `bash ~/dotfiles/bin/install-sync-mac.sh` to install or update the
+per-user launch agent. It checks every five minutes while the Mac user is
+logged in and awake. The installed script is a separate copy. Read the last
+result with `cat ~/.local/state/dotfiles/status`. Open a new shell after
+profile changes. To stop syncing, run these commands on the Mac.
+
+```sh
+launchctl bootout "gui/$(id -u)/local.dotfiles.colors-sync"
+mv ~/Library/LaunchAgents/local.dotfiles.colors-sync.plist ~/.local/state/dotfiles/
+```

@@ -17,17 +17,27 @@ FLAGS = {
 
 
 def run(name, prompt=None, timeout=15):
-    binary = shutil.which(name)
-    if not binary:
-        print(f"{name}: command not found", file=sys.stderr)
+    if os.name == "nt" and name in ("gemini", "zcode"):
+        # Bypass cmd.exe and the ZCode desktop launcher for single requests.
+        binary = shutil.which("node.exe")
+        if name == "gemini":
+            entry = Path(os.environ["APPDATA"]) / "npm/node_modules/@google/gemini-cli/bundle/gemini.js"
+        else:
+            entry = Path(os.environ["ProgramFiles"]) / "ZCode/resources/glm/zcode.cjs"
+        if not entry.is_file():
+            print(f"{name}: CLI entry not found", file=sys.stderr)
+            return 127
+        extra = [str(entry)]
+    else:
+        binary = shutil.which(name)
+        extra = []
+    if not binary or binary.lower().endswith((".bat", ".cmd")):
+        print(f"{name}: executable not found", file=sys.stderr)
         return 127
-    if os.name == "nt" and binary.lower().endswith((".bat", ".cmd")) and prompt is not None:
-        print("Use the native CLI directly. Batch launchers cannot safely forward arbitrary prompts.", file=sys.stderr)
-        return 126
     args = ["--version"] if prompt is None else [*FLAGS[name], "-p", prompt]
     with tempfile.TemporaryDirectory(prefix="orchestra-") as work:
         try:
-            with subprocess.Popen([str(Path(binary).absolute()), *args], cwd=work,
+            with subprocess.Popen([str(Path(binary).absolute()), *extra, *args], cwd=work,
                                   stdin=subprocess.DEVNULL, start_new_session=os.name != "nt") as proc:
                 try:
                     return proc.wait(timeout=timeout)

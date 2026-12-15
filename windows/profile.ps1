@@ -7,7 +7,7 @@ if ($global:ColoursLoadedRoot -eq $global:DotfilesRoot) { return }
 $global:ColoursLoadedRoot = $global:DotfilesRoot
 if (!$env:EDITOR) { $env:EDITOR = 'notepad.exe' }
 
-foreach ($binDir in @("$HOME\.grok\bin", "$env:LOCALAPPDATA\Microsoft\WinGet\Links", "$env:APPDATA\npm", "$env:ProgramFiles\starship\bin", "$env:ProgramFiles\nodejs")) {
+foreach ($binDir in @("$HOME\.local\bin", "$HOME\.grok\bin", "$env:LOCALAPPDATA\Microsoft\WinGet\Links", "$env:APPDATA\npm", "$env:ProgramFiles\starship\bin", "$env:ProgramFiles\nodejs")) {
     if ((Test-Path -LiteralPath $binDir) -and ($env:Path -split ';') -notcontains $binDir) {
         $env:Path += ";$binDir"
     }
@@ -41,7 +41,7 @@ function global:orchestra {
     if ($args.Count) {
         $task = Join-Path $global:DotfilesRoot 'bin/orchestra.py'
         if (Get-Command py -ErrorAction SilentlyContinue) { py -3 $task @args }
-        else { python $task @args }
+        else { python.exe $task @args }
         return
     }
     $folders = if ($env:ORCHESTRA_HOME) { $env:ORCHESTRA_HOME } else { 'C:\AI-Orchestrator'; Join-Path $HOME 'AI-Orchestrator' }

@@ -119,16 +119,20 @@ Reopen the shells. Install Starship on each system for the shared prompt.
 | --- | --- |
 | `dot`, `orchestra` | Open dotfiles or AI-Orchestrator. Override the latter with ORCHESTRA_HOME. |
 | `ai status` | Show executable paths and supported login checks. |
-| `ai login grok` | Start native sign-in for grok, gemini, zcode, codex or claude. Gemini opens its interactive UI. |
+| `ai login grok` | Start native sign-in for grok, agy, zcode, codex or claude. Use agy for personal Google accounts. |
 | `ai token` | Check environment variable presence. OAuth sessions can work with all variables unset. |
 | `edit FILE`, `config local` | Use EDITOR to edit a file or machine-specific settings. Set EDITOR to one executable. |
 | `config ai`, `config prompt`, `zshrc`, `reload` | Edit AI helpers, Starship or the active shell profile, then reload. |
-| `orchestra gemini "hello"` | Send a one-off request via Python 3 and the local CLI in plan mode. Also supports grok and zcode. |
+| `orchestra kod "task"` | Send a coding request to the existing COLORS ZCode queue. |
+| `orchestra konsept "task"` | Run a concept task through the local Antigravity CLI. |
+| `orchestra kod --via agy "task"` | Ask AGY for code. Use `--via zcode` for a GLM concept. |
+| `orchestra agy "task"` | Send one explicit, text-only AGY request in plan mode. |
+| `orchestra gemini "task"` | Legacy Gemini CLI for separately configured API or enterprise access. |
 
 Keep provider sign-ins, keys and tokens on each system. Never link credential
 folders into git. Local overrides go in `~/.zshrc.local` or `~/.dotfiles.local.ps1`.
 One-off requests use the selected provider account and may consume quota.
-They bypass the shared queue. Avoid secrets in arguments. Windows batch
+The ZCode role uses the shared queue. Other local CLI requests bypass it. Avoid secrets in arguments. Windows batch
 launchers require running the native interactive CLI directly.
 
 ## Optional AI tools
@@ -235,7 +239,7 @@ shell. Credential checks are local to the CLI installation in that shell.
 
 ### Sync between the Mac and COLORS
 
-The two personal checkouts share the branch `sync/terminal-20261215`.
+The two personal checkouts share the branch `main`.
 Windows and WSL edit one checkout. The Mac uses the Git remote `colors`
 at `colors-wsl:dotfiles` over the existing SSH connection. GitHub stays
 separate. Only commit files you intend to share with both machines.

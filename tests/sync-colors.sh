@@ -18,7 +18,7 @@ exec sh -c "$1"
 SH
 chmod +x "$tmp/bin/ssh"
 cd "$HOME/dotfiles"
-git init -q -b sync/terminal-20261215
+git init -q -b main
 echo secret.local > .gitignore
 git add .gitignore
 git commit -qm init
@@ -42,7 +42,7 @@ blocked
 git commit -qam local
 peer switch -qc other
 blocked
-peer switch -q sync/terminal-20261215
+peer switch -q main
 peer commit --allow-empty -qm divergent
 blocked
 test "$(git rev-parse HEAD)" != "$(peer rev-parse HEAD)"

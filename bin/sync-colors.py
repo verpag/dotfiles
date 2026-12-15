@@ -9,7 +9,7 @@ import shlex
 import subprocess
 import sys
 
-BRANCH = "sync/terminal-20261215"
+BRANCH = "main"
 PEER = "colors-wsl"
 URL = PEER + ":dotfiles"
 SSH = ["ssh", "-oBatchMode=yes", "-oStrictHostKeyChecking=yes", "-oConnectTimeout=8",

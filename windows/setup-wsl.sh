@@ -28,6 +28,8 @@ fi
 if [[ ${1:-} == bridge && ! -e "$HOME/.local/bin/zcode" && ! -L "$HOME/.local/bin/zcode" ]]; then
     cat > "$tmp/zcode" <<'WRAPPER'
 #!/bin/sh
+export ZCODE_BUILTIN_PROVIDER_CONFIG_FILE='C:\Program Files\ZCode\resources\config\provider\zcode-builtin.json'
+export WSLENV="ZCODE_BUILTIN_PROVIDER_CONFIG_FILE${WSLENV:+:$WSLENV}"
 exec '/mnt/c/Program Files/nodejs/node.exe' 'C:\Program Files\ZCode\resources\glm\zcode.cjs' "$@"
 WRAPPER
     chmod 755 "$tmp/zcode"

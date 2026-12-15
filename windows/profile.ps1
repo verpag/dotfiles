@@ -7,7 +7,7 @@ if ($global:ColoursLoadedRoot -eq $global:DotfilesRoot) { return }
 $global:ColoursLoadedRoot = $global:DotfilesRoot
 if (!$env:EDITOR) { $env:EDITOR = 'notepad.exe' }
 
-foreach ($binDir in @("$HOME\.local\bin", "$HOME\.grok\bin", "$env:LOCALAPPDATA\Microsoft\WinGet\Links", "$env:APPDATA\npm", "$env:ProgramFiles\starship\bin", "$env:ProgramFiles\nodejs")) {
+foreach ($binDir in @("$env:LOCALAPPDATA\agy\bin", "$HOME\.local\bin", "$HOME\.grok\bin", "$env:LOCALAPPDATA\Microsoft\WinGet\Links", "$env:APPDATA\npm", "$env:ProgramFiles\starship\bin", "$env:ProgramFiles\nodejs")) {
     if ((Test-Path -LiteralPath $binDir) -and ($env:Path -split ';') -notcontains $binDir) {
         $env:Path += ";$binDir"
     }
@@ -19,7 +19,11 @@ if (Test-Path -LiteralPath $global:ColoursZCode) {
         if ($entry -ne "$env:ProgramFiles\ZCode\resources\glm\zcode.cjs" -or !(Test-Path -LiteralPath $entry)) {
             throw 'Check the ZCode installation.'
         }
-        & node.exe $entry @args
+        $previous = $env:ZCODE_BUILTIN_PROVIDER_CONFIG_FILE
+        try {
+            if (!$previous) { $env:ZCODE_BUILTIN_PROVIDER_CONFIG_FILE = "$env:ProgramFiles\ZCode\resources\config\provider\zcode-builtin.json" }
+            & node.exe $entry @args
+        } finally { $env:ZCODE_BUILTIN_PROVIDER_CONFIG_FILE = $previous }
     }
 }
 
@@ -55,14 +59,14 @@ function global:orchestra {
 }
 function global:ai {
     param([ValidateSet('login','status','token')][Parameter(Mandatory)]$Action,
-          [ValidateSet('codex','claude','grok','gemini','zcode')]$Name)
+          [ValidateSet('codex','claude','grok','agy','gemini','zcode')]$Name)
     switch ($Action) {
         login {
             switch ($Name) {
                 claude { claude auth login }
-                gemini { gemini }
-                { $_ -in 'codex','grok','zcode' } { & $Name login }
-                default { throw 'ai login codex|claude|grok|gemini|zcode' }
+                gemini { throw 'Personal Google account: ai login agy. For API/enterprise access, run gemini directly.' }
+                { $_ -in 'codex','grok','agy','zcode' } { & $Name login }
+                default { throw 'ai login codex|claude|grok|agy|zcode' }
             }
         }
         token {
@@ -71,7 +75,7 @@ function global:ai {
             }
         }
         status {
-            foreach ($tool in 'codex','claude','grok','gemini','zcode') {
+            foreach ($tool in 'codex','claude','grok','agy','gemini','zcode') {
                 if ($tool -eq 'zcode' -and (Test-Path -LiteralPath $global:ColoursZCode)) {
                     'zcode  CLI via node.exe (login unverified)'
                     continue
@@ -83,7 +87,8 @@ function global:ai {
                     continue
                 }
                 $state = 'login unverified'
-                if ($tool -in 'codex','claude') {
+                if ($tool -eq 'gemini') { $state = 'legacy CLI; personal Google login: ai login agy' }
+                if ($tool -in 'codex','claude','agy') {
                     # Windows PowerShell 5.1 can turn informational stderr into
                     # a terminating NativeCommandError under Stop. Scope this
                     # preference to the probe and use the process exit code.
@@ -91,6 +96,10 @@ function global:ai {
                         $ErrorActionPreference = 'Continue'
                         $PSNativeCommandUseErrorActionPreference = $false
                         try {
+                            if ($tool -eq 'agy') {
+                                & $cmd.Path login --status *> $null
+                                return ($LASTEXITCODE -eq 0)
+                            }
                             if ($tool -eq 'codex') {
                                 & $cmd.Path login status *> $null
                                 return ($LASTEXITCODE -eq 0)
@@ -113,7 +122,7 @@ function global:cheat {
         return
     }
     if (!$Word -and $global:ShortcutRows) { $global:ShortcutRows | Format-Table Name, Command, What -GroupBy Group }
-    'ai status | ai token | ai login NAME | orchestra | config [shell|local|ai|prompt] | edit FILE | dot | reload' }
+    'ai status | ai token | ai login NAME | orchestra [kod|konsept|agy] | config [shell|local|ai|prompt] | edit FILE | dot | reload' }
 
 $theme = if ($env:DOTFILES_ICONS -eq '1' -or ($env:WT_SESSION -and $env:DOTFILES_ICONS -ne '0')) { 'starship/starship.toml' } else { 'starship/plain.toml' }
 $env:STARSHIP_CONFIG = Join-Path $global:DotfilesRoot $theme

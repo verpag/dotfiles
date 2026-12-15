@@ -1,3 +1,4 @@
 #!/bin/zsh
 export PATH="$HOME/.local/share/cli-runtime/bin:$PATH"
+export ZCODE_BUILTIN_PROVIDER_CONFIG_FILE="${ZCODE_BUILTIN_PROVIDER_CONFIG_FILE:-/Applications/ZCode.app/Contents/Resources/config/provider/zcode-builtin.json}"
 exec node /Applications/ZCode.app/Contents/Resources/glm/zcode.cjs "$@"

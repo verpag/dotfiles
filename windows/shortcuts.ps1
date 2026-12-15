@@ -22,7 +22,8 @@ Set-PSReadLineKeyHandler -Key RightArrow -Function ForwardChar   # accept sugges
 # ── ls with icons (eza) ─────────────────────────────────
 if (Get-Command eza -ErrorAction SilentlyContinue) {
 Remove-Item Alias:ls -Force -ErrorAction Ignore
-function global:ls   { if ($args) { eza --icons --group-directories-first @args } else { eza -l --icons --git --time-style=relative --group-directories-first . } }
+# PowerShell-style switches (-Force, -Recurse, -Filter ...) go to Get-ChildItem.
+function global:ls   { if ($args | Where-Object { $_ -cmatch '^-[A-Z]' }) { Get-ChildItem @args } elseif ($args) { eza --icons --group-directories-first @args } else { eza -l --icons --git --time-style=relative --group-directories-first . } }
 function global:ll   { eza -l --icons --git --group-directories-first @args }
 function global:la   { eza -la --icons --git --group-directories-first @args }
 function global:tree { eza --tree --icons --level=2 @args }
@@ -48,6 +49,8 @@ if (Test-Path $_file) {
             $_name = $Matches[1]; $_what = $Matches[3]
             $_cmd = $Matches[2].Replace('$EZA_OPTS', '--icons --group-directories-first')
             if ($_name -in 'reload', 'psg' -or ($_cmd -like 'eza *' -and !(Get-Command eza -ErrorAction SilentlyContinue))) { continue }
+            # Never shadow a real PowerShell alias, cmdlet or program (gm, gl, gp, gcm, gcb, ni ...).
+            if (Get-Command $_name -CommandType Alias, Cmdlet, Application -ErrorAction Ignore) { continue }
             $global:Shortcut[$_name] = $_cmd
             $global:ShortcutRows += [pscustomobject]@{ Group = $_group; Name = $_name; Command = $_cmd; What = $_what }
         }

@@ -4,13 +4,14 @@ typeset -U path
 
 orchestra() {
   local folder="${ORCHESTRA_HOME:-$HOME/AI-Orchestrator}"
+  local script="${DOTFILES:-$HOME/dotfiles}/bin/orchestra.py"
   [[ -z $ORCHESTRA_HOME && ! -d $folder && -d /mnt/c/AI-Orchestrator ]] && folder=/mnt/c/AI-Orchestrator
   if (( $# == 0 )); then
     builtin cd -- "$folder"
   elif [[ $1 == check ]]; then
     ai status
   else
-    command python3 "$DOTFILES/bin/orchestra.py" "$@"
+    command python3 "$script" "$@"
   fi
 }
 

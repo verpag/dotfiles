@@ -13,7 +13,8 @@
 # part of the repo.
 
 # Real location of this file, even through a symlink.
-DOTFILES="${${(%):-%x}:A:h:h}"
+# Exported so child processes (Grok's command shell) can see it.
+export DOTFILES="${${(%):-%x}:A:h:h}"
 
 # WSL may already have Linuxbrew even in an SSH session without Windows PATH.
 if [[ -n ${WSL_DISTRO_NAME:-} || -d /run/WSL ]]; then

@@ -20,7 +20,9 @@ function Get-State {
     [pscustomobject]@{
         SshRunning = "$running" -match 'running'
         PortProxy  = [bool]$proxy
-        Firewall   = [bool]$rule -and ((($rule | Get-NetFirewallAddressFilter).RemoteAddress) -contains '100.64.0.0/10')
+        # Windows stores 100.64.0.0/10 as 100.64.0.0/255.192.0.0.
+        Firewall   = [bool]$rule -and (@(($rule | Get-NetFirewallAddressFilter).RemoteAddress) |
+            Where-Object { $_ -in '100.64.0.0/10', '100.64.0.0/255.192.0.0' })
         SigninTask = [bool]$task
     }
 }
